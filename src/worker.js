@@ -201,6 +201,14 @@ export class RabiscaRoom {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
+    if (url.pathname.endsWith('/__busy') && request.method === 'GET') {
+      const busy =
+        this.ctx.getWebSockets().length > 0 ||
+        this.engine.phase !== 'lobby' ||
+        Date.now() - this.lastHttpTvPoll < 60000;
+      return jsonResponse({ busy });
+    }
+
     if (url.pathname.endsWith('/ws')) {
       const upgradeHeader = request.headers.get('Upgrade') || '';
       if (upgradeHeader.toLowerCase() !== 'websocket') {
@@ -325,9 +333,21 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
-    // 1. Cria nova sala para TV (Samsung Tizen / Roku TV / Navegador)
+    // 1. Cria nova sala isolada por casa/TV (verifica colisao para suportar varias casas simultaneas)
     if (pathname === '/api/room' && request.method === 'POST') {
-      const code = randomRoomCode();
+      let code = randomRoomCode();
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const checkRes = await env.RABISCA_ROOM.get(env.RABISCA_ROOM.idFromName(code)).fetch(
+            new Request(`${url.origin}/__busy`)
+          );
+          const checkData = await checkRes.json();
+          if (!checkData.busy) break;
+        } catch {
+          break;
+        }
+        code = randomRoomCode();
+      }
       const origin = url.origin;
       const wsOrigin = origin.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
       const drawerUrl = `${origin}/desenhar?sala=${code}`;
