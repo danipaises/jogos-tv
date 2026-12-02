@@ -11,25 +11,20 @@
   <main class="gate-card">
     <header class="gate-head">
       <img class="logo" src="icon.png" alt="">
-      <div><p class="eyebrow">GAMES PAÍSES · SAMSUNG TV</p><h1>Rabisca Aí!</h1><p class="intro">Escolha como conectar e jogue com a família.</p></div>
+      <div><p class="eyebrow">GAMES PAÍSES · SAMSUNG TV</p><h1>Rabisca Aí!</h1></div>
+      <a id="gateModeSwitch" class="focusable mode-switch" href="index.html?modo=local">Versão local</a>
     </header>
-    <div class="gate-grid">
-      <section class="mode-box">
-        <h2>🌐 Jogar pela internet</h2>
-        <p>Crie uma sala e conecte os celulares usando o QR Code.</p>
-        <button id="btnStartCloud" class="focusable primary">Criar sala online</button>
-        <label for="relayUrlInput">Endereço do servidor online</label>
-        <input id="relayUrlInput" class="focusable" type="url" spellcheck="false">
-      </section>
-      <section class="mode-box">
-        <h2>🏠 Jogar na rede local</h2>
-        <p>Conecte-se ao servidor do jogo já aberto na mesma rede Wi-Fi.</p>
-        <button id="btnStartLan" class="focusable secondary">Conectar na rede local</button>
-        <label for="lanUrlInput">Endereço do servidor local</label>
-        <input id="lanUrlInput" class="focusable" type="url" placeholder="http://192.168.1.50:8080" spellcheck="false">
-      </section>
-    </div>
-    <p id="gateStatus" class="gate-status" role="status" aria-live="polite">Use as setas do controle e aperte OK para selecionar.</p>
+    <p id="gateStatus" class="gate-status" role="status" aria-live="polite">Criando sala online…</p>
+    <form id="cloudSetup" class="mode-box" hidden novalidate>
+      <label for="relayUrlInput">Endereço do servidor online</label>
+      <input id="relayUrlInput" class="focusable" type="url" spellcheck="false">
+      <button class="focusable primary" type="submit">Tentar novamente</button>
+    </form>
+    <form id="lanSetup" class="mode-box" hidden novalidate>
+      <label for="lanUrlInput">Endereço do servidor local</label>
+      <input id="lanUrlInput" class="focusable" type="url" placeholder="http://192.168.1.50:8080" spellcheck="false">
+      <button class="focusable secondary" type="submit">Conectar na rede local</button>
+    </form>
   </main>
   <script src="app.js"></script>
 </body>

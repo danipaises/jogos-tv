@@ -9,6 +9,11 @@ cp "$SCRIPT_DIR/config.xml" "$SCRIPT_DIR/index.html" "$SCRIPT_DIR/gate.css" "$SC
 cp "$ROOT/public/tv.js" "$ROOT/public/drawer.js" "$DEST/"
 cp "$ROOT/public/shared/"*.js "$ROOT/public/shared/styles.css" "$DEST/shared/"
 # O aplicativo Tizen carrega estes arquivos de forma local, sem raiz HTTP.
-sed 's|href="/shared/styles.css"|href="shared/styles.css"|; s|</head>|<link rel="stylesheet" href="tv-theme.css"></head>|; s|src="/shared/|src="shared/|g; s|src="/tv.js"|src="tv.js"|' "$ROOT/public/tv.html" > "$DEST/tv.html"
+sed -e 's|href="/shared/styles.css"|href="shared/styles.css"|' \
+    -e 's|</head>|<link rel="stylesheet" href="tv-theme.css"></head>|' \
+    -e 's|src="/shared/|src="shared/|g' -e 's|src="/tv.js"|src="tv.js"|' \
+    -e '/id="phoneTvModeSwitch"/s|href="/"\(.*\)>← Voltar<|href="index.html?modo=local"\1>Versão local<|' \
+    -e '/Voltar aos 12 jogos/s|href="/"\(.*\)>← Voltar aos 12 jogos<|href="index.html"\1>Versão online<|' \
+    "$ROOT/public/tv.html" > "$DEST/tv.html"
 sed 's|href="/shared/styles.css"|href="shared/styles.css"|; s|src="/shared/|src="shared/|g; s|src="/drawer.js"|src="drawer.js"|' "$ROOT/public/desenhar.html" > "$DEST/desenhar.html"
 printf 'Arquivos preparados em %s. Empacote e assine pelo Tizen Studio.\n' "$DEST"

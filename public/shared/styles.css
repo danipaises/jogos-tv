@@ -1331,6 +1331,8 @@ select {
 .phone-tv-mode #btnPlayAgain,
 .phone-tv-mode #btnBackLobby { display: none; }
 .phone-tv-lobby {
+  position: relative;
+  padding-top: 65px;
   min-height: calc(100vh - 40px);
   display: flex;
   flex-direction: column;
@@ -1341,7 +1343,7 @@ select {
 }
 .phone-tv-mode .phone-tv-lobby .qr-frame { width: 48vh; height: 48vh; max-width: 70vw; max-height: 70vw; margin: 0 0 18px; }
 .phone-tv-lobby p { font-size: 1.2rem; margin: 16px 0; }
-.phone-tv-lobby .btn { margin-top: 8px; }
+#phoneTvModeSwitch { position: absolute; top: 8px; right: 8px; }
 .phone-host-form { width: 100%; max-width: 420px; text-align: left; }
 .phone-host-form label { display: block; font-weight: 700; margin: 14px 0 5px; }
 .phone-host-form button { width: 100%; margin: 18px 0 8px; }
