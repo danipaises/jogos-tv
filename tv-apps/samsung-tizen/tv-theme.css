@@ -1,12 +1,110 @@
-/* Tema exclusivo da tela de jogo no aplicativo Samsung. */
-:root { --bg: #101831; --surface: #202b4e; --surface-alt: #334264; --ink: #f4f6ff; --ink-muted: #c9d4ef; --border: #52658b; --primary: #8e9fff; --primary-dark: #b9c5ff; }
-html, body.tv-body { background: #101831; color: #f4f6ff; min-height: 100vh; }
-.tv-body .card, .tv-body .modal-panel { background: #202b4e; color: #f4f6ff; border-color: #52658b; }
-.tv-body .input, .tv-body .player-row, .tv-body .url-box { background: #101831; color: #f4f6ff; border-color: #52658b; }
-.tv-body .input:focus, .tv-body .player-name-input:focus { background: #303e60; color: #fff; }
-.tv-body .btn-ghost { background: #334264; color: #fff; border-color: #8091b7; }
-.tv-body .pill { color: #18213a; }
-.tv-body .qr-frame { background: white; border-color: white; }
-.tv-body .canvas-frame, .tv-body canvas { background: white; }
-.tv-body .modal-panel { border-color: #ffcf70; }
-.tv-body .url-box { color: #dce6ff; }
+/* Paleta da Samsung TV. QR e tela de desenho usam fundo branco. */
+:root {
+  --bg: #111b33;
+  --surface: #203153;
+  --surface-alt: #304567;
+  --ink: #ffffff;
+  --ink-muted: #d6e1f3;
+  --border: #829bc1;
+  --primary: #394bb8;
+  --primary-dark: #cad6ff;
+  --emerald: #09644e;
+  --coral: #ff9d9d;
+}
+
+html,
+body.tv-body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.tv-body .tv-stage {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.tv-body .card,
+.tv-body .modal-panel,
+.tv-body .result-card {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.tv-body .modal-backdrop {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(9, 16, 32, 0.88);
+}
+
+.tv-body .modal-panel {
+  max-height: 86vh;
+  border-color: #ffcf70;
+}
+
+.tv-body .toast {
+  background: #2e4070;
+  color: #fff;
+  border: 2px solid #bfd0ef;
+}
+
+.tv-body .input,
+.tv-body .player-row,
+.tv-body .url-box {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.tv-body .input::placeholder { color: #bed0ed; opacity: 1; }
+.tv-body .input:focus,
+.tv-body .player-name-input:focus { background: #304567; color: #fff; border-color: #ffcf70; }
+.tv-body .btn-primary { box-shadow: 0 4px 0 #181f58; }
+.tv-body .btn-ghost { background: #304567; color: #fff; border-color: #9aafd1; }
+.tv-body .btn-ghost[aria-pressed="true"] { background: #263f60; border-color: #ffcf70; }
+.tv-body .btn-coral { background: #902e42; }
+.tv-body .word-tag button { color: #ffb4b4; }
+
+.tv-body .turn-badge {
+  background: #263a64;
+  color: #fff;
+}
+
+.tv-body .timer-fill { background: #78e6bb; }
+.tv-body .qr-frame,
+.tv-body .canvas-frame,
+.tv-body .canvas-frame canvas { background: #ffffff; }
+.tv-body .qr-frame,
+.tv-body .canvas-frame { border-color: #bed0ed; }
+
+.tv-body .tv-overlay {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(17, 27, 51, 0.98);
+  color: #fff;
+}
+
+.tv-body .tv-overlay-banner { background: #09644e; color: #fff; }
+.tv-body .revealed-word { background: #152652; color: #fff; border-color: #a0b7ff; }
+.tv-body .score-chip.highlight { background: #124538; color: #d4ffeb; border-color: #75c5a8; }
+.tv-body .handoff-box { background: #362913; border-color: #ffcf70; }
+.tv-body .handoff-label,
+.tv-body .handoff-help { color: #ffe0a0; }
+.tv-body .handoff-text strong { color: #fff; }
+
+.tv-body .rank-item.top1,
+.tv-body .podium-col.place-1 {
+  background: #4b3515;
+  color: #fff5df;
+  border-color: #ffcf70;
+}
+
+.tv-body .podium-col.place-1 .podium-score { color: #ffe0a0; }
+.tv-body .podium-wrap { max-width: 1040px; }
+.tv-body .podium-col { min-width: 0; overflow-wrap: anywhere; }
+.tv-body .rank-item { font-size: 1.1rem; }
+.tv-body .rank-score { color: inherit; }

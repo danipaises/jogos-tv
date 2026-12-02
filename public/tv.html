@@ -139,7 +139,7 @@
   <section id="tvStage" class="tv-stage hidden">
     <header class="tv-topbar">
       <div class="tv-turn-group">
-        <div id="turnBadge" class="turn-badge" style="background:#4F46E5;">
+        <div id="turnBadge" class="turn-badge">
           <span id="turnAvatar" class="turn-badge-avatar">🦊</span>
           <span>Vez de: <span id="turnName">Jogador</span></span>
         </div>
@@ -159,7 +159,7 @@
       </div>
 
       <div style="display:flex; gap:6px; align-items:center;">
-        <button id="btnScoreboard" class="btn btn-ghost btn-icon" title="Ver Placar">🏆</button>
+        <button id="btnScoreboard" class="btn btn-ghost btn-icon" title="Ver Placar">🏆 Placar</button>
         <button id="btnMute" class="btn btn-ghost btn-icon" title="Som">🔊</button>
         <button id="btnKeepAwakeStage" class="btn btn-ghost btn-icon" title="Manter tela sempre ativa durante o jogo" aria-pressed="true">☀️</button>
         <button id="btnFullscreenStage" class="btn btn-ghost btn-icon" title="Tela Cheia" aria-pressed="false">⛶</button>
@@ -186,30 +186,30 @@
           <div id="waitNextLine" class="pill">Próximo da fila: —</div>
         </div>
 
-        <!-- Overlay de resultado da rodada -->
-        <div id="tvResultOverlay" class="tv-overlay hidden">
-          <div class="result-card">
-            <h2 id="resultHeadline" class="overlay-title" style="font-size:1.75rem;">🎉 Acertou!</h2>
-            <div style="font-size:0.9rem; font-weight:800; color:var(--ink-muted); text-transform:uppercase;">
-              A palavra era
-            </div>
-            <div id="resultWord" class="revealed-word">ASTRONAUTA</div>
+      </div>
 
+      <div id="tvResultOverlay" class="tv-overlay round-result-overlay hidden">
+        <div class="result-card round-result-card">
+          <section class="round-result-details" aria-labelledby="resultHeadline">
+            <h2 id="resultHeadline" class="overlay-title"></h2>
+            <p class="round-word-label">A palavra era</p>
+            <div id="resultWord" class="revealed-word"></div>
             <div id="resultBreakdown" class="score-breakdown"></div>
+          </section>
 
-            <div id="resultHandoff" class="handoff-box">
-              <div style="text-align:left;">
-                <div style="font-size:0.82rem; font-weight:800; color:#92400E; text-transform:uppercase;">
-                  Passe o celular de desenho para:
-                </div>
-                <div id="resultNextPlayer" style="font-size:1.25rem; font-weight:900; color:#161B2E;">
-                  🐼 Próximo Jogador
-                </div>
-              </div>
-              <button id="btnNextTurnTV" class="btn btn-primary btn-lg">
-                Próxima Vez →
-              </button>
+          <section class="round-scoreboard" aria-labelledby="roundScoreTitle">
+            <h2 id="roundScoreTitle">Placar acumulado</h2>
+            <div id="roundTeamRank" class="rank-list hidden"></div>
+            <div id="roundPlayerRank" class="rank-list round-player-rank"></div>
+          </section>
+
+          <div class="handoff-box">
+            <div class="handoff-text">
+              <div class="handoff-label">Passe o celular para</div>
+              <strong id="resultNextPlayer"></strong>
+              <div id="resultPhoneHelp" class="handoff-help hidden">Avance no celular administrador.</div>
             </div>
+            <button id="btnNextTurnTV" class="btn btn-primary btn-lg">Próxima vez →</button>
           </div>
         </div>
       </div>
@@ -246,6 +246,7 @@
         <h2>🏆 Placar Atual</h2>
         <button id="btnCloseScoreboard" class="btn btn-ghost btn-icon">✕</button>
       </div>
+      <div id="modalTeamRank" class="rank-list hidden"></div>
       <div id="modalRankList" class="rank-list"></div>
     </div>
   </div>

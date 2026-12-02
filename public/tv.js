@@ -322,7 +322,7 @@
     const next = state.nextDrawer;
 
     if (drawer) {
-      $('turnBadge').style.background = drawer.color;
+      $('turnAvatar').style.background = drawer.color;
       $('turnAvatar').textContent = drawer.avatar;
       $('turnName').textContent = drawer.name;
     }
@@ -362,6 +362,7 @@
 
     const isResult = state.phase === 'round_result' && state.lastResult;
     $('tvResultOverlay').classList.toggle('hidden', !isResult);
+    $('tvStage').classList.toggle('show-round-result', Boolean(isResult));
     if (isResult) {
       const r = state.lastResult;
       if (r.guessed) {
@@ -395,9 +396,14 @@
         breakdown.appendChild(div);
       }
 
-      if (next) {
-        $('resultNextPlayer').textContent = `${next.avatar} ${next.name}`;
-      }
+      const teams = $('roundTeamRank');
+      teams.classList.toggle('hidden', state.teamMode === 'individual');
+      if (state.teamMode !== 'individual') renderTeamRanking(teams, state);
+      renderPlayerRanking($('roundPlayerRank'), state.ranking);
+
+      $('resultNextPlayer').textContent = next ? `${next.avatar} ${next.name}` : 'Próximo jogador';
+      $('btnNextTurnTV').classList.toggle('hidden', Boolean(state.phoneHost));
+      $('resultPhoneHelp').classList.toggle('hidden', !state.phoneHost);
     }
 
     // Garante redimensionamento correto do canvas apos exibir o palco
@@ -413,14 +419,16 @@
       : 'Partida finalizada!';
 
     const teams = $('finalTeamRank');
-    teams.replaceChildren();
+    teams.textContent = '';
     if (state.teamMode !== 'individual') {
       const rankedTeams = renderTeamRanking(teams, state);
-      const leaders = rankedTeams.filter((team) => team.score === rankedTeams[0].score);
-      const names = leaders.map((team) => team.name).join(' e ');
-      $('winnerSubtitle').textContent = leaders.length === 1
-        ? `${names} venceu com ${leaders[0].score} pontos!`
-        : `Empate entre ${names} com ${leaders[0].score} pontos.`;
+      if (rankedTeams.length) {
+        const leaders = rankedTeams.filter((team) => team.score === rankedTeams[0].score);
+        const names = leaders.map((team) => team.name).join(' e ');
+        $('winnerSubtitle').textContent = leaders.length === 1
+          ? `${names} venceu com ${leaders[0].score} pontos!`
+          : `Empate entre ${names} com ${leaders[0].score} pontos.`;
+      }
     }
 
     const podiumEl = $('podiumTop3');
@@ -442,49 +450,43 @@
       podiumEl.appendChild(col);
     });
 
-    const listEl = $('finalRankList');
-    listEl.innerHTML = '';
-    ranking.forEach((p, idx) => {
-      const item = document.createElement('div');
-      item.className = `rank-item${idx === 0 ? ' top1' : ''}`;
-      item.innerHTML = `
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span>#${idx + 1}</span>
-          <span>${p.avatar} ${escapeHtml(p.name)}</span>
-        </div>
-        <div>${p.score} pts</div>
-      `;
-      listEl.appendChild(item);
+    renderPlayerRanking($('finalRankList'), ranking);
+  }
+
+  function appendRankRow(list, label, score, first = false) {
+    const row = document.createElement('div');
+    row.className = first ? 'rank-item top1' : 'rank-item';
+    const name = document.createElement('span');
+    name.className = 'rank-label';
+    name.textContent = label;
+    const points = document.createElement('strong');
+    points.className = 'rank-score';
+    points.textContent = `${score} pts`;
+    row.append(name, points);
+    list.appendChild(row);
+  }
+
+  function renderPlayerRanking(list, ranking = []) {
+    list.textContent = '';
+    ranking.forEach((player, index) => {
+      appendRankRow(list, `#${index + 1}  ${player.avatar} ${player.name}`, player.score, index === 0);
     });
   }
 
   function renderTeamRanking(list, state) {
-    const teams = [...state.teams].sort((a, b) => b.score - a.score);
+    list.textContent = '';
+    const teams = [...(state.teams || [])].sort((a, b) => b.score - a.score);
     for (const team of teams) {
-      const item = document.createElement('div');
-      item.className = 'rank-item';
-      item.textContent = `${team.name} · ${team.score} pts`;
-      list.appendChild(item);
+      appendRankRow(list, team.name, team.score);
     }
     return teams;
   }
 
   function renderScoreboardModal(state) {
-    const list = $('modalRankList');
-    list.innerHTML = '';
-    if (state.teamMode !== 'individual') renderTeamRanking(list, state);
-    (state.ranking || []).forEach((p, idx) => {
-      const item = document.createElement('div');
-      item.className = `rank-item${idx === 0 ? ' top1' : ''}`;
-      item.innerHTML = `
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span>#${idx + 1}</span>
-          <span>${p.avatar} ${escapeHtml(p.name)}</span>
-        </div>
-        <div style="color:var(--primary-dark);">${p.score} pts</div>
-      `;
-      list.appendChild(item);
-    });
+    renderPlayerRanking($('modalRankList'), state.ranking);
+    const teams = $('modalTeamRank');
+    teams.classList.toggle('hidden', state.teamMode === 'individual');
+    if (state.teamMode !== 'individual') renderTeamRanking(teams, state);
   }
 
   function renderWordsModal(state) {
