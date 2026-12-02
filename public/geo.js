@@ -7,12 +7,15 @@
   if (window.location.protocol === 'file:') base = 'https://tv.jogos.danipaises.com.br';
 
   var code = (params.get('s') || '').toUpperCase();
+  if (!code && onTV && !params.has('nova')) {
+    try { code = sessionStorage.getItem('pgt-geo-tv-room') || ''; } catch (error) {}
+  }
   if (!/^[A-HJ-NP-Z2-9]{4}$/.test(code)) code = '';
   var state = null;
   var memberId = null;
   var token = null;
   var submitted = null;
-  var roundDisplayed = 0;
+  var roundDisplayed = '';
   var renderedPhase = '';
   var pending = false;
   var pollTimer = null;
@@ -65,10 +68,13 @@
     list.textContent = '';
     var players = state.players.slice();
     if (scores) players.sort(function (a, b) { return b.score - a.score || a.id - b.id; });
+    var place = 1;
     players.forEach(function (player, index) {
+      if (scores && index > 0 && player.score < players[index - 1].score) place = index + 1;
       var row = document.createElement('li');
       var name = document.createElement('span');
-      name.textContent = (scores ? '#' + (index + 1) + '  ' : '') + player.name;
+      name.textContent = (scores ? '#' + place + '  ' : '') + player.name;
+      if (scores && place === 1) row.className = 'geo-leader';
       row.appendChild(name);
       if (scores) {
         var points = document.createElement('strong');
@@ -85,6 +91,10 @@
     var registered = state.players.some(function (p) { return p.id === memberId; });
     var ready = onTV || registered;
     var host = registered && state.hostId === memberId;
+    var progress = Number.isInteger(state.deckTotal)
+      ? state.deckSeen + ' de ' + state.deckTotal + ' perguntas já exibidas nesta sala (ciclo ' + state.cycle + ').' : '';
+    el('deckLobby').textContent = progress;
+    el('deckFinished').textContent = progress;
     el('joinForm').hidden = ready || state.phase !== 'lobby';
     el('lobby').hidden = state.phase !== 'lobby' || !ready;
     el('geoTvInvite').hidden = !onTV;
@@ -106,13 +116,15 @@
     }
 
     if (ready && (state.phase === 'question' || state.phase === 'result')) {
-      if (roundDisplayed !== state.round) {
-        roundDisplayed = state.round;
+      var questionKey = state.match + ':' + state.round;
+      if (roundDisplayed !== questionKey) {
+        roundDisplayed = questionKey;
         submitted = null;
         el('geoRound').textContent = 'Pergunta ' + state.round + ' de ' + state.total;
         el('geoQuestionText').textContent = state.question.prompt;
         el('geoClue').hidden = !onTV || !state.question.hasImage;
-        if (!el('geoClue').hidden) el('geoClue').src = base + path('clue') + '?round=' + state.round;
+        if (!el('geoClue').hidden) el('geoClue').src = base + path('clue') + '?round=' + state.round +
+          (state.match === undefined ? '' : '&match=' + state.match);
         var options = el('geoOptions');
         options.textContent = '';
         state.question.choices.forEach(function (choice, index) {
@@ -153,12 +165,16 @@
       el('geoNext').textContent = state.round === state.total ? 'Ver resultado final' : 'Próxima pergunta';
     }
 
+    el('geoReplay').hidden = !host;
+    el('geoReplay').disabled = pending;
+    el('geoReplayHint').hidden = !onTV;
     if (ready && state.phase === 'finished' && renderedPhase !== 'finished') {
       var ordered = ranking('finalRank', true);
       var winners = ordered.filter(function (p) { return p.score === ordered[0].score; });
       el('geoWinner').textContent = winners.length > 1 ? 'Empate no primeiro lugar com ' + ordered[0].score + ' pontos.' :
         ordered[0].name + ' venceu com ' + ordered[0].score + ' pontos!';
       el('geoPlayAgain').hidden = !onTV;
+      if (host) el('geoReplay').focus();
     }
     renderedPhase = state.phase;
     clock();
@@ -182,7 +198,7 @@
     request(path('state')).then(function (data) {
       if (!pending && status.textContent === 'Reconectando à sala…') status.textContent = '';
       apply(data.state);
-      if (data.state.phase !== 'finished') pollTimer = setTimeout(poll, data.state.phase === 'question' ? 1100 : 1850);
+      pollTimer = setTimeout(poll, data.state.phase === 'question' ? 1100 : 1850);
     }).catch(function (error) {
       if (error.status === 404) {
         status.textContent = error.message;
@@ -199,6 +215,7 @@
     pending = true;
     status.textContent = '';
     data.token = token;
+    if (state && data.type !== 'join') data.match = state.match;
     render();
     request(path('action'), data).then(function (result) {
       pending = false;
@@ -215,6 +232,20 @@
     });
   }
 
+  function showRoom(roomCode, qrUrl) {
+    code = roomCode;
+    state = null;
+    roundDisplayed = '';
+    renderedPhase = '';
+    el('geoCode').textContent = code;
+    var joinUrl = base + '/geo.html?s=' + code;
+    el('geoQr').src = qrUrl || base + '/api/qr.png?url=' + encodeURIComponent(joinUrl);
+    try { sessionStorage.setItem('pgt-geo-tv-room', code); } catch (error) {}
+    try { window.history.replaceState(null, '', '?tv=1&s=' + code); } catch (error) {}
+    status.textContent = '';
+    poll();
+  }
+
   function startTV() {
     if (pending) return;
     pending = true;
@@ -222,11 +253,7 @@
     status.textContent = 'Criando sala…';
     request('/api/geo/room', null, 'POST').then(function (room) {
       pending = false;
-      code = room.code;
-      el('geoCode').textContent = code;
-      el('geoQr').src = room.qrUrl;
-      status.textContent = '';
-      poll();
+      showRoom(room.code, room.qrUrl);
     }).catch(function (error) {
       pending = false;
       status.textContent = error.message;
@@ -249,6 +276,7 @@
     act({ type: 'start', difficulty: el('geoLevel').value, count: Number(el('geoCount').value) });
   });
   el('geoNext').addEventListener('click', function () { act({ type: 'next', round: state.round }); });
+  el('geoReplay').addEventListener('click', function () { act({ type: 'replay' }); });
   el('retry').addEventListener('click', startTV);
   setInterval(clock, 250);
 
@@ -274,7 +302,8 @@
         visible[(i + visible.length + step) % visible.length].focus();
       }
     });
-    startTV();
+    if (code) showRoom(code);
+    else startTV();
   } else if (code) {
     session();
     poll();
