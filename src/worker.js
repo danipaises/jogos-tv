@@ -34,9 +34,32 @@ function jsonResponse(data, status = 200) {
 }
 
 function sanitizeRoomCode(raw) {
-  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-  return code || 'SALA1';
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 }
+
+const JOIN_ROOM_HTML = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrar na Sala · Rabisca Aí! TV</title>
+  <link rel="stylesheet" href="/shared/styles.css" />
+  <style>
+    body { margin:0; min-height:100dvh; display:flex; align-items:center; justify-content:center; background:#151936; padding:20px; color:#F8FAFC; }
+    .join-box { width:100%; max-width:440px; background:#232849; border:2px solid #F59E0B; border-radius:22px; padding:28px; text-align:center; display:flex; flex-direction:column; gap:14px; }
+    .join-box input { text-transform:uppercase; text-align:center; font-size:1.5rem; font-weight:900; letter-spacing:0.18em; padding:14px; }
+  </style>
+</head>
+<body>
+  <form class="join-box" onsubmit="event.preventDefault(); const c=(document.getElementById('codeInput').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''); if(c) location.href='/desenhar?sala='+encodeURIComponent(c);">
+    <h1 style="margin:0;color:#FFDA79;font-size:1.6rem;">🎨 Entrar na Sala da TV</h1>
+    <p style="margin:0;color:#CBD5E1;font-size:0.98rem;">Escaneie o QR Code exibido na sua TV ou digite abaixo o código de 4 letras da sala:</p>
+    <input id="codeInput" class="input" maxlength="8" placeholder="EX: 5PBM" autocomplete="off" required />
+    <button type="submit" class="btn btn-emerald btn-lg">Entrar para Desenhar</button>
+    <a href="/" style="color:#94A3B8;font-size:0.9rem;text-decoration:none;">← Voltar para a página inicial</a>
+  </form>
+</body>
+</html>`;
 
 function exportEngineSnapshot(engine, strokeVersion) {
   return {
@@ -364,6 +387,23 @@ export class RabiscaRoom {
   }
 }
 
+async function allocateUniqueRoomCode(env, origin) {
+  let code = randomRoomCode();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const checkRes = await env.RABISCA_ROOM.get(env.RABISCA_ROOM.idFromName(code)).fetch(
+        new Request(`${origin}/__busy`)
+      );
+      const checkData = await checkRes.json();
+      if (!checkData.busy) break;
+    } catch {
+      break;
+    }
+    code = randomRoomCode();
+  }
+  return code;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -373,21 +413,16 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
-    // 1. Cria nova sala isolada por casa/TV (verifica colisao para suportar varias casas simultaneas)
+    // Atalho curto de sala /sala/XXXX -> /desenhar?sala=XXXX
+    const shortRoomMatch = pathname.match(/^\/sala\/([A-Za-z0-9_-]{2,12})\/?$/);
+    if (shortRoomMatch) {
+      const code = sanitizeRoomCode(shortRoomMatch[1]);
+      return Response.redirect(`${url.origin}/desenhar?sala=${encodeURIComponent(code)}`, 302);
+    }
+
+    // 1. Cria nova sala isolada por casa/TV (sempre gera codigo unico)
     if (pathname === '/api/room' && request.method === 'POST') {
-      let code = randomRoomCode();
-      for (let attempt = 0; attempt < 4; attempt++) {
-        try {
-          const checkRes = await env.RABISCA_ROOM.get(env.RABISCA_ROOM.idFromName(code)).fetch(
-            new Request(`${url.origin}/__busy`)
-          );
-          const checkData = await checkRes.json();
-          if (!checkData.busy) break;
-        } catch {
-          break;
-        }
-        code = randomRoomCode();
-      }
+      const code = await allocateUniqueRoomCode(env, url.origin);
       const origin = url.origin;
       const wsOrigin = origin.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
       const drawerUrl = `${origin}/desenhar?sala=${code}`;
@@ -434,9 +469,12 @@ export default {
       return new Response(png, { status: 200, headers: corsHeaders({ 'Content-Type': 'image/png' }) });
     }
 
-    // 4. WebSocket ou HTTP API por sala -> Durable Object
+    // 4. WebSocket ou HTTP API por sala -> Durable Object (exige codigo de sala valido)
     if (pathname === '/ws') {
       const code = sanitizeRoomCode(url.searchParams.get('room') || url.searchParams.get('sala'));
+      if (!code) {
+        return jsonResponse({ ok: false, error: 'Codigo de sala obrigatorio.' }, 400);
+      }
       const id = env.RABISCA_ROOM.idFromName(code);
       return env.RABISCA_ROOM.get(id).fetch(request);
     }
@@ -444,8 +482,29 @@ export default {
     const roomMatch = pathname.match(/^\/api\/room\/([A-Za-z0-9_-]{2,12})\/(state|action)$/);
     if (roomMatch) {
       const code = sanitizeRoomCode(roomMatch[1]);
+      if (!code) return jsonResponse({ ok: false, error: 'Codigo invalido.' }, 400);
       const id = env.RABISCA_ROOM.idFromName(code);
       return env.RABISCA_ROOM.get(id).fetch(request);
+    }
+
+    // /tv sem ?sala= gera automaticamente um codigo exclusivo de sala e redireciona
+    if (pathname === '/tv' || pathname === '/rabisca') {
+      const existing = sanitizeRoomCode(url.searchParams.get('sala') || url.searchParams.get('room'));
+      if (!existing) {
+        const freshCode = await allocateUniqueRoomCode(env, url.origin);
+        return Response.redirect(`${url.origin}/tv?sala=${encodeURIComponent(freshCode)}&tv=1`, 302);
+      }
+    }
+
+    // /desenhar sem ?sala= exibe campo para digitar o codigo de 4 letras da TV (nunca cai em sala padrao)
+    if (pathname === '/desenhar' || pathname === '/desenho' || pathname === '/celular') {
+      const room = sanitizeRoomCode(url.searchParams.get('sala') || url.searchParams.get('room'));
+      if (!room) {
+        return new Response(JOIN_ROOM_HTML, {
+          status: 200,
+          headers: corsHeaders({ 'Content-Type': 'text/html; charset=utf-8' }),
+        });
+      }
     }
 
     // 5. Arquivos estaticos (/ -> index.html capa de divulgacao, /tv -> tv.html, /desenhar -> desenhar.html)
