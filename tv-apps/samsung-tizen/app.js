@@ -18,7 +18,7 @@
     return value;
   }
   function navigate(base, code) {
-    window.location.href = 'tv.html?relay=' + encodeURIComponent(base) + (code ? '&sala=' + encodeURIComponent(code) : '') + '&tv=1';
+    window.location.href = 'tv.html?relay=' + encodeURIComponent(base) + (code ? '&sala=' + encodeURIComponent(code) + '&modo=celular' : '') + '&tv=1';
   }
   cloudButton.addEventListener('click', function () {
     var base = normalize(relay.value, 'https://');
@@ -27,14 +27,18 @@
     status.textContent = 'Criando sala em ' + base + '...';
     cloudButton.disabled = true;
     var xhr = new XMLHttpRequest();
-    function fail(message) { status.textContent = message + ' Confira o endereço e a conexão Wi-Fi.'; cloudButton.disabled = false; cloudButton.focus(); }
-    xhr.open('POST', base + '/api/room', true);
+    function fail(message) { status.textContent = message; cloudButton.disabled = false; cloudButton.focus(); }
+    xhr.open('POST', base + '/api/room?mode=phone-host', true);
     xhr.timeout = 10000;
     xhr.onload = function () {
       var data;
-      if (xhr.status < 200 || xhr.status >= 300) { fail('O servidor respondeu com erro ' + xhr.status + '.'); return; }
-      try { data = JSON.parse(xhr.responseText); } catch (e) { fail('O servidor enviou uma resposta inválida.'); return; }
-      if (!data.code) { fail('O servidor não retornou o código da sala.'); return; }
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status < 200 || xhr.status >= 300) {
+        fail(data && data.error || 'O servidor respondeu com erro ' + xhr.status + '.'); return;
+      }
+      if (!data || !data.code || data.phoneHost !== true) {
+        fail('O servidor ainda precisa da atualização para criar salas pelo celular.'); return;
+      }
       navigate(base, data.code);
     };
     xhr.onerror = function () { fail('Não foi possível acessar o servidor.'); };

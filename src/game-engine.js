@@ -326,6 +326,24 @@ class GameEngine {
 
   // --- Fluxo da Partida ---
 
+  startPhoneGame({ names, duration, rounds }) {
+    if (this.phase !== 'lobby') return { ok: false, error: 'A partida já começou.' };
+    if (!Array.isArray(names) || names.length < 2 || names.length > 12 ||
+        names.some((name) => typeof name !== 'string' || !name.trim() || name.trim().length > 22)) {
+      return { ok: false, error: 'Informe de 2 a 12 nomes, com até 22 caracteres cada.' };
+    }
+    if (![45, 60, 90, 120, 150, 180].includes(duration) || ![0, 1, 2, 3, 4, 5].includes(rounds)) {
+      return { ok: false, error: 'Confira o tempo e o número de rodadas.' };
+    }
+    this.players = names.map((name, i) => this._makePlayer(name, i));
+    this._nextPlayerSeq = names.length + 1;
+    this.teamMode = 'individual';
+    this.teamByPlayer = {};
+    this.settings.roundDurationSec = duration;
+    this.settings.roundsPerPlayer = rounds;
+    return this.startGame();
+  }
+
   startGame() {
     if (this.players.length < 2) {
       return { ok: false, error: 'Adicione pelo menos 2 jogadores.' };

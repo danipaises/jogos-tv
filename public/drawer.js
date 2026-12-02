@@ -110,9 +110,27 @@
     }
   }
 
+  function phoneSessionKey(room) {
+    if (!room || !window.crypto?.getRandomValues) return null;
+    const slot = 'rabisca-phone-' + room;
+    try {
+      const saved = sessionStorage.getItem(slot);
+      if (saved && /^[a-f0-9]{32}$/.test(saved)) return saved;
+    } catch {}
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    try { sessionStorage.setItem(slot, key); } catch {}
+    return key;
+  }
+
+  const roomParams = new URLSearchParams(window.location.search);
+  const hostKey = phoneSessionKey(roomParams.get('sala') || roomParams.get('room'));
+  let requestedHost = false;
+  let editingPhoneRoom = false;
+
   const wsClient = new window.GameWSClient('drawer', {
     onConnectionChange(online) {
       const badge = $('drawerWsBadge');
+      if (!online) requestedHost = false;
       if (online) {
         badge.textContent = wsClient.roomCode
           ? `🟢 Conectado à sala ${wsClient.roomCode}!`
@@ -174,9 +192,24 @@
   });
 
   function applyState(state) {
+    if (state.phoneHost && !requestedHost && hostKey) {
+      requestedHost = wsClient.send({ type: 'claim_phone_host', key: hostKey });
+    }
+    const guest = state.phoneHost && !state.isHost;
     const prevPhase = currentState?.phase;
     currentState = state;
     keepAwake.setPhase(state.phase);
+    const showHostForm = state.phoneHost && state.isHost && state.phase === 'lobby';
+    $('phoneHostForm').classList.toggle('hidden', !showHostForm);
+    $('phoneGuestStatus').classList.toggle('hidden', !guest);
+    $('phoneGuestStatus').textContent = state.hostJoined
+      ? 'O primeiro celular é o administrador. Acompanhe a partida pela TV.'
+      : 'Aguardando o celular administrador...';
+    $('legacyLobbyHelp').classList.toggle('hidden', Boolean(state.phoneHost));
+    $('btnDrawerStart').classList.toggle('hidden', Boolean(state.phoneHost));
+    $('drawerLobbyPlayers').classList.toggle('hidden', Boolean(state.phoneHost));
+    if (showHostForm) renderPhoneHost(state);
+    editingPhoneRoom = showHostForm;
 
     if (prevPhase !== 'drawing' && state.phase === 'drawing') {
       hideWord = false;
@@ -187,20 +220,21 @@
       state.phase === 'preview' ||
       state.phase === 'round_result' ||
       state.phase === 'finished';
-    $('drawerUtilityBar').classList.toggle('hidden', !showUtilityBar);
+    $('drawerUtilityBar').classList.toggle('hidden', guest || !showUtilityBar);
     $('btnKeepAwakeDrawerBar').classList.toggle('hidden', !window.isPlayingPhase(state.phase));
 
-    $('drawerLobby').classList.toggle('hidden', state.phase !== 'lobby');
-    $('drawerChoose').classList.toggle('hidden', state.phase !== 'choosing');
-    $('drawerPreview').classList.toggle('hidden', state.phase !== 'preview');
+    $('drawerLobby').classList.toggle('hidden', !guest && state.phase !== 'lobby');
+    $('drawerChoose').classList.toggle('hidden', guest || state.phase !== 'choosing');
+    $('drawerPreview').classList.toggle('hidden', guest || state.phase !== 'preview');
     $('drawWorkspace').classList.toggle(
       'hidden',
-      state.phase !== 'drawing' && state.phase !== 'picking_guesser'
+      guest || (state.phase !== 'drawing' && state.phase !== 'picking_guesser')
     );
-    $('guesserModal').classList.toggle('hidden', state.phase !== 'picking_guesser');
-    $('drawerResult').classList.toggle('hidden', state.phase !== 'round_result');
-    $('drawerFinished').classList.toggle('hidden', state.phase !== 'finished');
+    $('guesserModal').classList.toggle('hidden', guest || state.phase !== 'picking_guesser');
+    $('drawerResult').classList.toggle('hidden', guest || state.phase !== 'round_result');
+    $('drawerFinished').classList.toggle('hidden', guest || state.phase !== 'finished');
 
+    if (guest) return;
     if (state.phase === 'lobby') renderLobby(state);
     else if (state.phase === 'choosing') renderChoose(state);
     else if (state.phase === 'preview') renderPreview(state);
@@ -208,6 +242,56 @@
     else if (state.phase === 'round_result') renderResult(state);
     else if (state.phase === 'finished') renderFinished(state);
   }
+
+  const countSelect = $('phonePlayerCount');
+  for (let count = 2; count <= 12; count++) {
+    const opt = document.createElement('option');
+    opt.value = opt.textContent = count;
+    countSelect.appendChild(opt);
+  }
+
+  function renderPhoneNames(names) {
+    const list = $('phonePlayerNames');
+    list.textContent = '';
+    for (let i = 0; i < Number(countSelect.value); i++) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      label.htmlFor = input.id = 'phonePlayer' + i;
+      label.textContent = 'Nome do jogador ' + (i + 1);
+      input.className = 'input';
+      input.maxLength = 22;
+      input.value = names[i] || 'Jogador ' + (i + 1);
+      input.required = true;
+      list.appendChild(label);
+      list.appendChild(input);
+    }
+  }
+
+  function phoneNames() {
+    return Array.from($('phonePlayerNames').querySelectorAll('input'), input => input.value.trim());
+  }
+
+  function renderPhoneHost(state) {
+    if (!editingPhoneRoom) {
+      countSelect.value = String(state.players.length);
+      $('phoneDuration').value = String(state.settings.roundDurationSec);
+      $('phoneRounds').value = String(state.settings.roundsPerPlayer);
+      renderPhoneNames(state.players.map(p => p.name));
+    }
+    const counts = Object.values(state.wordCounts || {});
+    $('phoneWordCount').textContent = counts.reduce((sum, count) => sum + count, 0) + ' palavras disponíveis';
+  }
+
+  countSelect.addEventListener('change', () => renderPhoneNames(phoneNames()));
+  $('phoneHostForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!wsClient.send({
+      type: 'start_phone_game',
+      duration: Number($('phoneDuration').value),
+      rounds: Number($('phoneRounds').value),
+      names: phoneNames(),
+    })) showToast('Aguarde o celular reconectar à sala.');
+  });
 
   function renderLobby(state) {
     const wrap = $('drawerLobbyPlayers');

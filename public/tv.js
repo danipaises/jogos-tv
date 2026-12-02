@@ -10,6 +10,17 @@
   let lastPhase = null;
   let lastTickSec = null;
   let toastTimer = null;
+  const phoneLobby = new URLSearchParams(window.location.search).get('modo') === 'celular';
+  const phoneQrFrame = $('phoneTvQr').parentElement;
+  if (phoneLobby) {
+    document.body.classList.add('phone-tv-mode');
+    $('phoneTvLobby').classList.remove('hidden');
+    phoneQrFrame.classList.add('hidden');
+    $('phoneTvQr').addEventListener('error', () => {
+      $('phoneTvStatus').textContent = 'Não foi possível carregar o QR Code. Use o código da sala no site.';
+    });
+  }
+
 
   function showToast(msg) {
     const el = $('toast');
@@ -95,6 +106,12 @@
   async function loadServerInfo() {
     const base = wsClient.httpBase || '';
     const room = wsClient.roomCode || '';
+    if (phoneLobby) {
+      $('phoneTvRoom').textContent = 'SALA ' + room;
+      const target = base + '/desenhar?sala=' + encodeURIComponent(room);
+      $('phoneTvQr').src = base + '/api/qr.png?url=' + encodeURIComponent(target) + '&scale=10';
+      return;
+    }
     const roomBadge = $('tvRoomBadge');
     if (roomBadge) {
       if (room) {
@@ -127,6 +144,7 @@
   const wsClient = new window.GameWSClient('tv', {
     onConnectionChange(online) {
       const badge = $('tvWsBadge');
+      if (phoneLobby && !online) $('phoneTvStatus').textContent = 'Reconectando ao servidor da sala...';
       if (online) {
         badge.textContent = '🟢 Servidor online';
         badge.className = 'pill pill-live';
@@ -164,6 +182,12 @@
   });
 
   function applyState(state) {
+    if (phoneLobby && state.phoneHost) {
+      phoneQrFrame.classList.remove('hidden');
+      $('phoneTvStatus').textContent = state.hostJoined
+        ? 'Celular administrador conectado. Aguardando o início da partida.'
+        : 'Escaneie para entrar. O primeiro celular configura a partida.';
+    }
     const prevPhase = lastPhase;
     currentState = state;
     lastPhase = state.phase;

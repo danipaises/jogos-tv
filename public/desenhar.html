@@ -28,13 +28,34 @@
       <div class="brand-logo" style="width:72px; height:72px; font-size:2.4rem;">✏️</div>
       <h1 style="margin:0; font-size:1.8rem;">Celular de Desenho</h1>
       <span id="drawerWsBadge" class="pill pill-warn">Conectando ao tablet...</span>
-      <p style="margin:0; color:var(--ink-muted); font-weight:600; max-width:360px;">
+      <p id="legacyLobbyHelp" style="margin:0; color:var(--ink-muted); font-weight:600; max-width:360px;">
         Configure os jogadores na tela do tablet ou comece a partida por aqui mesmo!
       </p>
       <div id="drawerLobbyPlayers" class="word-tags" style="justify-content:center;"></div>
-      <button id="btnDrawerStart" class="btn btn-emerald btn-xl" style="width:100%; max-width:340px;">
+      <button id="btnDrawerStart" class="btn btn-emerald btn-xl hidden" style="width:100%; max-width:340px;">
         🚀 Começar Partida!
       </button>
+      <p id="phoneGuestStatus" class="hidden" role="status">Aguardando o celular administrador.</p>
+      <form id="phoneHostForm" class="phone-host-form hidden">
+        <p>Você é o administrador. Configure a partida aqui e passe este celular para quem for desenhar.</p>
+        <label for="phonePlayerCount">Quantos jogadores?</label>
+        <select id="phonePlayerCount" class="input"></select>
+        <div id="phonePlayerNames"></div>
+        <label for="phoneDuration">Tempo por desenho</label>
+        <select id="phoneDuration" class="input">
+          <option value="45">45 segundos</option><option value="60">60 segundos</option>
+          <option value="90" selected>90 segundos</option><option value="120">2 minutos</option>
+          <option value="150">2 min e 30 s</option><option value="180">3 minutos</option>
+        </select>
+        <label for="phoneRounds">Rodadas por jogador</label>
+        <select id="phoneRounds" class="input">
+          <option value="1">1 rodada</option><option value="2" selected>2 rodadas</option>
+          <option value="3">3 rodadas</option><option value="4">4 rodadas</option>
+          <option value="5">5 rodadas</option><option value="0">Modo livre</option>
+        </select>
+        <p id="phoneWordCount" aria-live="polite"></p>
+        <button type="submit" class="btn btn-emerald btn-xl">Começar partida</button>
+      </form>
       <button id="btnFullscreenDrawerLobby" class="btn btn-ghost" type="button" style="width:100%; max-width:340px;" aria-pressed="false">
         ⛶ Tela Cheia
       </button>
