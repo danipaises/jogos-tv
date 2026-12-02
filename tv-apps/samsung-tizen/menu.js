@@ -6,7 +6,15 @@
     var key = event.keyCode;
     if (key >= 37 && key <= 40) {
       event.preventDefault();
-      cards[key === 37 || key === 38 ? 0 : 1].focus();
+      var index = Array.prototype.indexOf.call(cards, document.activeElement);
+      if (index === -1) { cards[0].focus(); return; }
+      var columns = window.innerWidth <= 720 ? 1 : 2;
+      var next = index;
+      if (key === 37 && index % columns > 0) next--;
+      if (key === 39 && index % columns < columns - 1) next++;
+      if (key === 38 && index >= columns) next -= columns;
+      if (key === 40 && index + columns < cards.length) next += columns;
+      if (next < cards.length) cards[next].focus();
     } else if (key === 13 && document.activeElement.matches('.game-card')) {
       event.preventDefault();
       document.activeElement.click();

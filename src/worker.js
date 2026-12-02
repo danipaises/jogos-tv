@@ -3,6 +3,7 @@ import { dispatchRabiscaMessage } from './rabisca-dispatch.js';
 import { renderQRSVG, renderQRPNG } from './qrcode.js';
 import { GEO_ART } from './geo-art.js';
 export { GeoRoom } from './geo-room.js';
+export { CodigoRoom } from './codigo-room.js';
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_IDLE_CONNECTED_MS = 30 * 60 * 1000; // 30 min sem atividade com clientes conectados
@@ -461,18 +462,22 @@ async function allocateUniqueRoomCode(rooms, origin, phoneHost = false) {
   throw new Error('Não foi possível reservar um código de sala.');
 }
 
+async function createGameRoom(url, rooms, page) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = randomRoomCode();
+    const result = await rooms.getByName(code).fetch(new Request(url.origin + '/init', { method: 'POST' }));
+    if (result.status === 409) continue;
+    if (!result.ok) break;
+    const joinUrl = `${url.origin}/${page}?s=${code}`;
+    return jsonResponse({ ok: true, code, joinUrl, qrUrl: `${url.origin}/api/qr.png?url=${encodeURIComponent(joinUrl)}` });
+  }
+  return jsonResponse({ ok: false, error: 'Não foi possível criar a sala. Tente novamente.' }, 503);
+}
+
 async function geoRequest(request, url, rooms) {
   if (!rooms) return jsonResponse({ ok: false, error: 'Serviço do Geo Quiz indisponível.' }, 503);
   if (url.pathname === '/api/geo/room' && request.method === 'POST') {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const code = randomRoomCode();
-      const result = await rooms.getByName(code).fetch(new Request(url.origin + '/init', { method: 'POST' }));
-      if (result.status === 409) continue;
-      if (!result.ok) break;
-      const joinUrl = `${url.origin}/geo.html?s=${code}`;
-      return jsonResponse({ ok: true, code, joinUrl, qrUrl: `${url.origin}/api/qr.png?url=${encodeURIComponent(joinUrl)}` });
-    }
-    return jsonResponse({ ok: false, error: 'Não foi possível criar a sala do Geo Quiz.' }, 503);
+    return createGameRoom(url, rooms, 'geo.html');
   }
   const route = url.pathname.match(/^\/api\/geo\/([A-HJ-NP-Z2-9]{4})\/(state|action|clue)$/);
   if (!route) return jsonResponse({ ok: false, error: 'Rota do Geo Quiz indisponível.' }, 404);
@@ -484,6 +489,16 @@ async function geoRequest(request, url, rooms) {
   const svg = GEO_ART[type]?.[code];
   if (!svg) return jsonResponse({ ok: false, error: 'Imagem indisponível.' }, 404);
   return new Response(svg, { headers: corsHeaders({ 'Content-Type': 'image/svg+xml' }) });
+}
+
+async function codigoRequest(request, url, rooms) {
+  if (!rooms) return jsonResponse({ ok: false, error: 'Serviço do Código da Tripulação indisponível.' }, 503);
+  if (url.pathname === '/api/codigo/room' && request.method === 'POST') {
+    return createGameRoom(url, rooms, 'codigo.html');
+  }
+  const route = url.pathname.match(/^\/api\/codigo\/([A-HJ-NP-Z2-9]{4})\/(state|action)$/);
+  if (!route) return jsonResponse({ ok: false, error: 'Rota indisponível.' }, 404);
+  return rooms.getByName(route[1]).fetch(request);
 }
 
 export default {
@@ -501,6 +516,14 @@ export default {
       catch (err) {
         console.error('Geo Quiz:', err);
         return jsonResponse({ ok: false, error: 'Não foi possível conectar à sala do Geo Quiz.' }, 503);
+      }
+    }
+
+    if (pathname.startsWith('/api/codigo/')) {
+      try { return await codigoRequest(request, url, env.CODIGO_ROOM); }
+      catch (err) {
+        console.error('Código da Tripulação:', err);
+        return jsonResponse({ ok: false, error: 'Não foi possível conectar à sala da tripulação.' }, 503);
       }
     }
 

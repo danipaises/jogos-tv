@@ -24,3 +24,11 @@ class_name = "GeoRoom"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["GeoRoom"]
+
+[[durable_objects.bindings]]
+name = "CODIGO_ROOM"
+class_name = "CodigoRoom"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["CodigoRoom"]
