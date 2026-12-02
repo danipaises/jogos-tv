@@ -3,6 +3,8 @@ import { dispatchRabiscaMessage } from './rabisca-dispatch.js';
 import { renderQRSVG, renderQRPNG } from './qrcode.js';
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_IDLE_CONNECTED_MS = 30 * 60 * 1000; // 30 min sem atividade com clientes conectados
+const ROOM_IDLE_EMPTY_MS = 10 * 60 * 1000;     // 10 min quando todos desconectaram / sem polling
 
 function randomRoomCode() {
   const bytes = new Uint8Array(4);
@@ -109,6 +111,7 @@ export class RabiscaRoom {
     this.env = env;
     this.strokeVersion = 1;
     this.lastHttpTvPoll = 0;
+    this.lastActivityAt = Date.now();
     this.readyPromise = null;
     this.engine = new GameEngine({
       onChange: () => {
@@ -123,11 +126,27 @@ export class RabiscaRoom {
         const snap = await this.ctx.storage.get('snapshot');
         if (snap) {
           this.strokeVersion = importEngineSnapshot(this.engine, snap);
+          if (typeof snap.lastActivityAt === 'number') {
+            this.lastActivityAt = snap.lastActivityAt;
+          }
         }
         this._checkTimerExpired();
       })();
     }
     await this.readyPromise;
+  }
+
+  _touchActivity() {
+    this.lastActivityAt = Date.now();
+  }
+
+  _nextAlarmTime() {
+    const hasClients = this.ctx.getWebSockets().length > 0 || Date.now() - this.lastHttpTvPoll < 60000;
+    const idleDeadline = this.lastActivityAt + (hasClients ? ROOM_IDLE_CONNECTED_MS : ROOM_IDLE_EMPTY_MS);
+    if (this.engine.phase === 'drawing' && this.engine.roundEndsAt) {
+      return Math.min(this.engine.roundEndsAt, idleDeadline);
+    }
+    return idleDeadline;
   }
 
   _checkTimerExpired() {
@@ -139,10 +158,27 @@ export class RabiscaRoom {
   }
 
   async _persist(scheduleAlarm = true) {
-    await this.ctx.storage.put('snapshot', exportEngineSnapshot(this.engine, this.strokeVersion));
-    if (scheduleAlarm && this.engine.phase === 'drawing' && this.engine.roundEndsAt) {
-      await this.ctx.storage.setAlarm(this.engine.roundEndsAt);
+    const snap = exportEngineSnapshot(this.engine, this.strokeVersion);
+    snap.lastActivityAt = this.lastActivityAt;
+    await this.ctx.storage.put('snapshot', snap);
+    if (scheduleAlarm) {
+      await this.ctx.storage.setAlarm(this._nextAlarmTime());
     }
+  }
+
+  async _closeIdleRoom() {
+    this._broadcastRaw({ type: 'room_closed', reason: 'Sala encerrada automaticamente por inatividade.' });
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.close(1000, 'Idle timeout');
+      } catch {
+        // Ignora socket ja fechado
+      }
+    }
+    this.engine._resetMatchState();
+    this.strokeVersion = 1;
+    this.lastHttpTvPoll = 0;
+    await this.ctx.storage.deleteAll();
   }
 
   _getCounts() {
@@ -187,10 +223,17 @@ export class RabiscaRoom {
 
   async alarm() {
     await this._ensureLoaded();
+    const now = Date.now();
+    const hasClients = this.ctx.getWebSockets().length > 0 || now - this.lastHttpTvPoll < 60000;
+    const idleLimit = hasClients ? ROOM_IDLE_CONNECTED_MS : ROOM_IDLE_EMPTY_MS;
+    if (now - this.lastActivityAt >= idleLimit - 1000) {
+      await this._closeIdleRoom();
+      return;
+    }
     if (this._checkTimerExpired()) {
       this._broadcastState();
-      await this._persist(false);
     }
+    await this._persist(true);
   }
 
   async fetch(request) {
@@ -214,6 +257,7 @@ export class RabiscaRoom {
       if (upgradeHeader.toLowerCase() !== 'websocket') {
         return new Response('Expected WebSocket', { status: 426 });
       }
+      this._touchActivity();
       const role = url.searchParams.get('role') === 'drawer' ? 'drawer' : 'tv';
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
@@ -222,9 +266,8 @@ export class RabiscaRoom {
         server.serializeAttachment({ role });
       }
 
-      if (this._checkTimerExpired()) {
-        await this._persist(false);
-      }
+      this._checkTimerExpired();
+      await this._persist(true);
 
       const counts = this._getCounts();
       server.send(
@@ -240,9 +283,9 @@ export class RabiscaRoom {
 
     if (url.pathname.endsWith('/state') && request.method === 'GET') {
       this.lastHttpTvPoll = Date.now();
-      if (this._checkTimerExpired()) {
-        await this._persist(false);
-      }
+      this._touchActivity();
+      this._checkTimerExpired();
+      await this.ctx.storage.setAlarm(this._nextAlarmTime());
       const since = Number(url.searchParams.get('sinceVersion'));
       const unchangedStrokes = Number.isFinite(since) && since === this.strokeVersion;
       const counts = this._getCounts();
@@ -262,6 +305,7 @@ export class RabiscaRoom {
       } catch {
         return jsonResponse({ ok: false, error: 'JSON invalido.' }, 400);
       }
+      this._touchActivity();
       const result = dispatchRabiscaMessage(this.engine, msg, {
         onStrokeBump: () => {
           this.strokeVersion++;
@@ -290,8 +334,8 @@ export class RabiscaRoom {
     } catch {
       return;
     }
+    this._touchActivity();
 
-    let shouldPersist = true;
     dispatchRabiscaMessage(this.engine, msg, {
       excludeSender: null,
       onStrokeBump: () => {
@@ -310,17 +354,13 @@ export class RabiscaRoom {
       },
     });
 
-    if (msg.type === 'stroke_points' && this.engine.strokes.length > 0) {
-      shouldPersist = true;
-    }
-    if (shouldPersist) {
-      await this._persist(msg.type !== 'stroke_points');
-    }
+    await this._persist(msg.type !== 'stroke_points');
   }
 
   async webSocketClose() {
     await this._ensureLoaded();
     this._broadcastState();
+    await this.ctx.storage.setAlarm(this._nextAlarmTime());
   }
 }
 
@@ -408,13 +448,13 @@ export default {
       return env.RABISCA_ROOM.get(id).fetch(request);
     }
 
-    // 5. Arquivos estaticos (/ -> site de divulgacao landing.html, /tv -> jogo na TV, /desenhar -> celular)
+    // 5. Arquivos estaticos (/ -> index.html capa de divulgacao, /tv -> tv.html, /desenhar -> desenhar.html)
     if (env.ASSETS) {
       const mapped =
         pathname === '/'
-          ? '/landing.html'
+          ? '/index.html'
           : pathname === '/tv' || pathname === '/rabisca'
-            ? '/index.html'
+            ? '/tv.html'
             : pathname === '/desenhar' || pathname === '/desenho' || pathname === '/celular'
               ? '/desenhar.html'
               : pathname;

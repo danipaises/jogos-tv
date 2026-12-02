@@ -2,286 +2,249 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Games Países Local · Rabisca Aí! — Desenho e Adivinhação</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Games Países TV · Rabisca Aí! — Baixe para Android TV, Samsung TV e Roku TV</title>
   <link rel="stylesheet" href="/shared/styles.css" />
+  <style>
+    .site-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .hero-box {
+      background: linear-gradient(135deg, #151936 0%, #242B59 62%, #3730A3 100%);
+      color: #FBF6E9;
+      border-radius: 26px;
+      border: 2px solid #F59E0B;
+      padding: 36px 32px;
+      box-shadow: 0 14px 36px rgba(21, 25, 54, 0.22);
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid #F59E0B;
+      color: #FFDA79;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+    .hero-box h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.1;
+    }
+    .hero-box p {
+      margin: 0;
+      max-width: 780px;
+      color: #D7DCF5;
+      font-size: 1.1rem;
+      line-height: 1.55;
+    }
+    .hero-cta-row {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .sec-title {
+      margin: 0 0 14px;
+      font-size: 1.55rem;
+      color: var(--ink);
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .step-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #4F46E5;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 1.05rem;
+    }
+    .step-card h3 { margin: 4px 0 0; font-size: 1.12rem; }
+    .step-card p { margin: 0; color: var(--ink-muted); font-size: 0.95rem; line-height: 1.48; }
+
+    .rules-banner {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .rule-item strong { display: block; font-size: 1.02rem; margin-bottom: 4px; color: var(--ink); }
+    .rule-item span { font-size: 0.92rem; color: var(--ink-muted); line-height: 1.45; }
+
+    .tv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+    .tv-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tv-card h3 { margin: 0; font-size: 1.25rem; }
+    .tv-card p { margin: 0; color: var(--ink-muted); font-size: 0.96rem; line-height: 1.5; }
+    .install-steps {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+      line-height: 1.55;
+      flex: 1;
+    }
+    .roadmap-box {
+      background: linear-gradient(135deg, #FEF3C7 0%, #FFFBEB 100%);
+      border: 2px dashed #D97706;
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+  </style>
 </head>
-<body class="tv-body">
-  <div id="toast" class="toast hidden"></div>
-
-  <!-- =======================================================
-       FASE 1: LOBBY / CONFIGURACAO (TABLET)
-       ======================================================= -->
-  <main id="tvLobby" class="tv-lobby">
-    <header class="tv-brand-header">
-      <div class="brand-title">
-        <div class="brand-logo">🎨</div>
-        <div>
-          <span class="family-badge">🎮 Games Países Local · 1 de 12 Jogos</span>
-          <h1>Rabisca Aí!</h1>
-          <p>Desenho e Adivinhação • Tela de Todos na TV/Tablet</p>
-        </div>
-      </div>
-      <div class="tv-header-actions">
-        <a href="/" class="btn btn-family-back">← Voltar aos 12 jogos</a>
-        <span id="tvWsBadge" class="pill pill-warn">Conectando...</span>
-        <button id="btnOpenWords" class="btn btn-ghost">📝 Palavras (<span id="totalWordsCount">0</span>)</button>
-        <button id="btnFullscreenLobby" class="btn btn-ghost">⛶ Tela Cheia</button>
-      </div>
-    </header>
-
-    <section class="tv-lobby-grid">
-      <!-- Esquerda: Jogadores e Regras -->
-      <div class="card">
-        <h2 class="section-title">
-          <span>👥 Jogadores</span>
-          <span id="playerCountLabel" class="pill">0 jogadores</span>
-        </h2>
-
-        <form id="addPlayerForm" class="player-add-form">
-          <input
-            id="newPlayerName"
-            class="input"
-            type="text"
-            maxlength="22"
-            placeholder="Nome do jogador (ex: Eu, Pai, Mãe...)"
-            autocomplete="off"
-          />
-          <button type="submit" class="btn btn-primary">+ Adicionar</button>
-        </form>
-
-        <div id="playerList" class="player-list"></div>
-
-        <details style="margin:12px 0;">
-          <summary>Configurar equipes de desenho</summary>
-          <form id="drawingTeamForm" class="field" style="margin-top:8px;">
-            <label for="drawingTeamMode">Modo de pontuação</label>
-            <select id="drawingTeamMode" class="input">
-              <option value="individual">Individual</option>
-              <option value="manual">Escolha dos jogadores</option>
-              <option value="random">Equipes sorteadas ao iniciar</option>
-            </select>
-            <label for="drawingTeamNames">Nomes das equipes, separados por vírgula</label>
-            <input id="drawingTeamNames" class="input" maxlength="105" value="Equipe A, Equipe B">
-            <div>
-              <button id="drawingTeamPreset" class="btn btn-ghost" type="button">Meninas × Meninos</button>
-              <button class="btn btn-primary" type="submit">Aplicar</button>
-            </div>
-          </form>
-        </details>
-
-        <div class="settings-grid">
-          <div class="field">
-            <label for="selectDuration">Tempo por desenho</label>
-            <select id="selectDuration" class="input">
-              <option value="45">45 segundos</option>
-              <option value="60">60 segundos</option>
-              <option value="90" selected>90 segundos</option>
-              <option value="120">2 minutos</option>
-              <option value="180">3 minutos</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="selectRounds">Rodadas por pessoa</label>
-            <select id="selectRounds" class="input">
-              <option value="1">1 vez cada</option>
-              <option value="2" selected>2 vezes cada</option>
-              <option value="3">3 vezes cada</option>
-              <option value="4">4 vezes cada</option>
-              <option value="5">5 vezes cada</option>
-              <option value="0">Modo Livre (infinito)</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Direita: QR Code para o celular de desenho + Iniciar -->
-      <div class="card qr-card">
-        <h2 class="section-title" style="width:100%; justify-content:center; margin-bottom:0;">
-          📱 Celular de Desenho
-        </h2>
-        <p style="margin:0; color:var(--ink-muted); font-weight:600; font-size:0.95rem;">
-          Aponte a câmera do celular no mesmo Wi-Fi para abrir a tela de desenho:
-        </p>
-
-        <div class="qr-frame">
-          <img id="qrImage" src="/api/qr.svg" alt="QR Code para tela de desenho" />
-        </div>
-
-        <div id="drawerUrlBox" class="url-box">Carregando endereço...</div>
-
-        <span id="tvRoomBadge" class="tv-room-pill hidden">SALA ----</span>
-
-        <span id="drawerConnBadge" class="pill pill-warn">
-          ⏳ Aguardando celular de desenho...
-        </span>
-
-        <button id="btnStartGame" class="btn btn-emerald btn-xl" style="width:100%; margin-top:4px;">
-          🚀 Começar Jogo!
-        </button>
-
-        <a href="/desenhar" class="btn btn-ghost" style="width:100%; text-decoration:none; font-size:0.9rem;">
-          Abrir tela de desenho neste dispositivo
-        </a>
+<body>
+  <main class="site-wrap">
+    <section class="hero-box">
+      <span class="hero-pill">📺 GAMES PAÍSES TV • JOGOS DE FESTA NA SUA SALA</span>
+      <h1>Rabisca Aí! abre o nosso catálogo de jogos para TV</h1>
+      <p>
+        Transforme a sua <strong>Android TV, Samsung TV ou Roku TV</strong> na tela principal da brincadeira com a família e os amigos.
+        Cada casa e cada TV abre sua própria sala independente — basta instalar o aplicativo na TV e usar qualquer celular pelo navegador para desenhar!
+      </p>
+      <div class="hero-cta-row">
+        <a href="#baixar-tv" class="btn btn-amber btn-lg" style="text-decoration:none;">⬇️ Baixar para Colocar na TV</a>
+        <a href="#como-funciona" class="btn btn-ghost btn-lg" style="text-decoration:none; background:rgba(255,255,255,0.12); color:#FFF; border-color:rgba(255,255,255,0.35);">📖 Ver Como Funciona</a>
       </div>
     </section>
+
+    <section id="como-funciona">
+      <h2 class="sec-title">🎨 Como o Rabisca Aí! funciona na TV</h2>
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-num">1</div>
+          <h3>Instale e abra na TV</h3>
+          <p>Baixe o aplicativo para sua TV abaixo. Ao abrir, ela exibe o QR Code exclusivo daquela sala (funcionam várias casas ao mesmo tempo, sem uma atrapalhar a outra).</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num">2</div>
+          <h3>Aponte o celular para o QR</h3>
+          <p>Quem está na sala escaneia o QR Code com a câmera do celular. Não precisa baixar nenhum aplicativo no celular — tudo abre direto no navegador.</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num">3</div>
+          <h3>Desenhe só olhando no celular</h3>
+          <p>O jogador da vez escolhe a dificuldade no celular, vê a palavra secreta e começa a rabiscar. A TV mostra os traços ao vivo, mas <strong>nunca revela a palavra</strong>!</p>
+        </article>
+        <article class="step-card">
+          <div class="step-num">4</div>
+          <h3>Acertou, pontuou e passou!</h3>
+          <p>Quem na sala adivinhar ganha pontos pela dificuldade + bônus de tempo (e quem desenhou também ganha 75%). Passe o celular para o próximo até o pódio final!</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="rules-banner">
+      <div class="rule-item">
+        <strong>🟢 Fácil (100 pts + bônus)</strong>
+        <span>Mais de 250 palavras em português prontas + você pode cadastrar palavras da família.</span>
+      </div>
+      <div class="rule-item">
+        <strong>🟡 Médio e 🔴 Difícil (200 / 300 pts)</strong>
+        <span>Quanto mais rápido a sala acertar antes do tempo acabar, maior é o bônus até +150 pts.</span>
+      </div>
+      <div class="rule-item">
+        <strong>🏠 Várias Casas e TVs Simultâneas</strong>
+        <span>Cada TV conectada cria seu próprio código de sala isolado (ou servidor offline próprio no caso da Android TV).</span>
+      </div>
+    </section>
+
+    <section id="baixar-tv">
+      <h2 class="sec-title">⬇️ Baixar e Instalar na Sua TV</h2>
+      <div class="tv-grid">
+        <article class="tv-card">
+          <h3>🤖 Android TV &amp; Google TV</h3>
+          <span class="pill pill-live" style="align-self:flex-start;">100% Offline • Servidor dentro da TV</span>
+          <p>O próprio APK sobe o servidor Wi-Fi dentro da sua Android TV. Não precisa de internet.</p>
+          <ol class="install-steps">
+            <li>Baixe o arquivo APK pelo botão abaixo.</li>
+            <li>Instale na sua Android TV / Google TV (ou TV Box Android).</li>
+            <li>Abra o <strong>Rabisca Aí! TV</strong>, aguarde 2 segundos e escaneie o QR Code na tela.</li>
+          </ol>
+          <a href="/downloads/RabiscaAi-AndroidTV-Offline.apk" class="btn btn-primary btn-lg" style="text-decoration:none;">⬇️ Baixar APK Android TV</a>
+        </article>
+
+        <article class="tv-card">
+          <h3>📺 Samsung TV (Tizen)</h3>
+          <span class="pill pill-warn" style="align-self:flex-start;">Controle Remoto • Sala Própria</span>
+          <p>Tela 16:9 desenhada para Smart TVs Samsung Tizen usando apenas as setas e OK do controle.</p>
+          <ol class="install-steps">
+            <li>Baixe o pacote <code>.wgt</code> abaixo.</li>
+            <li>Instale via Modo Desenvolvedor da Samsung TV (<code>tizen install</code>).</li>
+            <li>Abra na TV e clique em <strong>Criar Sala Online</strong> para gerar seu QR Code exclusivo.</li>
+          </ol>
+          <a href="/downloads/RabiscaAi-SamsungTV.wgt" class="btn btn-amber btn-lg" style="text-decoration:none;">⬇️ Baixar Samsung TV (.wgt)</a>
+        </article>
+
+        <article class="tv-card">
+          <h3>🟣 Roku TV</h3>
+          <span class="pill" style="align-self:flex-start;">Canal BrightScript Nativo</span>
+          <p>Canal nativo Roku TV com QR Code na tela e lousa desenhada ao vivo pelo controle da Roku.</p>
+          <ol class="install-steps">
+            <li>Baixe o canal <code>.zip</code> pelo botão abaixo.</li>
+            <li>Na Roku TV ative o Modo Desenvolvedor (<code>Home 3x, Cima 2x, Dir, Esq, Dir, Esq, Dir</code>).</li>
+            <li>Acesse o IP da Roku no navegador e envie o arquivo <code>.zip</code> para instalar.</li>
+          </ol>
+          <a href="/downloads/RabiscaAi-RokuTV.zip" class="btn btn-emerald btn-lg" style="text-decoration:none;">⬇️ Baixar Roku TV (.zip)</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="roadmap-box">
+      <div>
+        <strong style="font-size:1.15rem; color:#92400E;">🚀 Próximos Jogos da Games Países TV</strong>
+        <p style="margin:6px 0 0; color:#78350F; font-weight:600; max-width:740px;">
+          O <strong>Rabisca Aí!</strong> é o primeiro título lançado para Smart TVs. Novos jogos de família e festa estão sendo preparados e vão aparecer aqui neste portal para download!
+        </p>
+      </div>
+      <span class="pill pill-warn">1º Jogo Publicado • Mais em Breve</span>
+    </section>
   </main>
-
-  <!-- =======================================================
-       FASE 2: PALCO DE DESENHO (SOMENTE DESENHO + VEZ DO JOGADOR)
-       ======================================================= -->
-  <section id="tvStage" class="tv-stage hidden">
-    <header class="tv-topbar">
-      <div class="tv-turn-group">
-        <div id="turnBadge" class="turn-badge" style="background:#4F46E5;">
-          <span id="turnAvatar" class="turn-badge-avatar">🦊</span>
-          <span>Vez de: <span id="turnName">Jogador</span></span>
-        </div>
-
-        <div id="nextBadge" class="next-badge">
-          Próximo: <strong id="nextName">—</strong>
-        </div>
-
-        <span id="diffBadge" class="pill hidden">Fácil</span>
-      </div>
-
-      <div class="tv-timer-wrap">
-        <div class="timer-track">
-          <div id="timerFill" class="timer-fill"></div>
-        </div>
-        <div id="timerNumber" class="timer-number">01:30</div>
-      </div>
-
-      <div style="display:flex; gap:6px; align-items:center;">
-        <button id="btnScoreboard" class="btn btn-ghost btn-icon" title="Ver Placar">🏆</button>
-        <button id="btnMute" class="btn btn-ghost btn-icon" title="Som">🔊</button>
-        <button id="btnKeepAwakeStage" class="btn btn-ghost btn-icon" title="Manter tela sempre ativa durante o jogo" aria-pressed="true">☀️</button>
-        <button id="btnFullscreenStage" class="btn btn-ghost btn-icon" title="Tela Cheia" aria-pressed="false">⛶</button>
-        <button id="btnEndEarly" class="btn btn-ghost btn-icon" title="Encerrar Partida">⏹️</button>
-      </div>
-    </header>
-
-    <div class="tv-canvas-stage">
-      <div class="canvas-frame">
-        <canvas id="tvCanvas"></canvas>
-
-        <!-- Banner quando o desenhista clica em "Adivinhou!" -->
-        <div id="tvPickingBanner" class="tv-overlay-banner hidden">
-          🎉 ALGUÉM ADIVINHOU! Escolhendo quem acertou no celular...
-        </div>
-
-        <!-- Overlay entre turnos: escolhendo dificuldade / passando o celular -->
-        <div id="tvWaitOverlay" class="tv-overlay hidden">
-          <div id="waitAvatar" class="big-avatar-circle" style="background:#4F46E5;">🦊</div>
-          <h2 id="waitTitle" class="overlay-title">Vez de Jogador</h2>
-          <p id="waitSubtitle" class="overlay-sub">
-            Passe o celular de desenho para este jogador escolher a dificuldade!
-          </p>
-          <div id="waitNextLine" class="pill">Próximo da fila: —</div>
-        </div>
-
-        <!-- Overlay de resultado da rodada -->
-        <div id="tvResultOverlay" class="tv-overlay hidden">
-          <div class="result-card">
-            <h2 id="resultHeadline" class="overlay-title" style="font-size:1.75rem;">🎉 Acertou!</h2>
-            <div style="font-size:0.9rem; font-weight:800; color:var(--ink-muted); text-transform:uppercase;">
-              A palavra era
-            </div>
-            <div id="resultWord" class="revealed-word">ASTRONAUTA</div>
-
-            <div id="resultBreakdown" class="score-breakdown"></div>
-
-            <div id="resultHandoff" class="handoff-box">
-              <div style="text-align:left;">
-                <div style="font-size:0.82rem; font-weight:800; color:#92400E; text-transform:uppercase;">
-                  Passe o celular de desenho para:
-                </div>
-                <div id="resultNextPlayer" style="font-size:1.25rem; font-weight:900; color:#161B2E;">
-                  🐼 Próximo Jogador
-                </div>
-              </div>
-              <button id="btnNextTurnTV" class="btn btn-primary btn-lg">
-                Próxima Vez →
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =======================================================
-       FASE 3: PODIO FINAL
-       ======================================================= -->
-  <section id="tvFinished" class="podium-wrap hidden">
-    <div class="card" style="padding:28px;">
-      <h1 style="margin:0; font-size:2.2rem;">🏆 Fim de Jogo!</h1>
-      <p id="winnerSubtitle" style="margin:6px 0 16px; color:var(--ink-muted); font-weight:700; font-size:1.1rem;"></p>
-
-      <div id="finalTeamRank" class="rank-list"></div>
-      <div id="podiumTop3" class="podium-top3"></div>
-      <div id="finalRankList" class="rank-list" style="margin-top:14px;"></div>
-
-      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:22px;">
-        <a href="/" class="btn btn-family-back btn-lg">← Voltar aos 12 jogos</a>
-        <button id="btnPlayAgain" class="btn btn-emerald btn-lg">🔄 Jogar Novamente</button>
-        <button id="btnBackLobby" class="btn btn-ghost btn-lg">⚙️ Configurar Jogadores</button>
-        <button id="btnFullscreenFinished" class="btn btn-ghost btn-lg" aria-pressed="false">⛶ Tela Cheia</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- =======================================================
-       MODAL: PLACAR AO VIVO
-       ======================================================= -->
-  <div id="scoreboardModal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <h2>🏆 Placar Atual</h2>
-        <button id="btnCloseScoreboard" class="btn btn-ghost btn-icon">✕</button>
-      </div>
-      <div id="modalRankList" class="rank-list"></div>
-    </div>
-  </div>
-
-  <!-- =======================================================
-       MODAL: PALAVRAS PERSONALIZADAS
-       ======================================================= -->
-  <div id="wordsModal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <h2>📝 Banco de Palavras</h2>
-        <button id="btnCloseWords" class="btn btn-ghost btn-icon">✕</button>
-      </div>
-
-      <p style="margin:0 0 12px; color:var(--ink-muted); font-size:0.92rem; font-weight:600;">
-        O jogo já vem com mais de 250 palavras prontas! Adicione palavras da sua família ou amigos abaixo:
-      </p>
-
-      <form id="customWordForm" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-        <input id="customWordInput" class="input" style="flex:1; min-width:170px;" placeholder="Nova palavra..." maxlength="40" />
-        <select id="customWordDiff" class="input" style="width:auto;">
-          <option value="facil">🟢 Fácil</option>
-          <option value="medio" selected>🟡 Médio</option>
-          <option value="dificil">🔴 Difícil</option>
-        </select>
-        <button type="submit" class="btn btn-primary">+ Salvar</button>
-      </form>
-
-      <div id="wordStatsRow" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"></div>
-
-      <h3 style="margin:12px 0 6px; font-size:0.95rem; color:var(--ink-muted);">
-        Suas palavras personalizadas:
-      </h3>
-      <div id="customWordsList" class="word-tags"></div>
-    </div>
-  </div>
-
-  <script src="/shared/ws-client.js"></script>
-  <script src="/shared/canvas-engine.js"></script>
-  <script src="/shared/sound.js"></script>
-  <script src="/shared/screen-controls.js"></script>
-  <script src="/shared/tv-remote.js"></script>
-  <script src="/tv.js"></script>
 </body>
 </html>
