@@ -141,6 +141,12 @@
           openModal.classList.add('hidden');
           return;
         }
+        const gamesMenu = document.getElementById('tvGamesMenu');
+        if (gamesMenu) {
+          e.preventDefault();
+          gamesMenu.click();
+          return;
+        }
         const finished = document.getElementById('tvFinished');
         if (finished && !finished.classList.contains('hidden')) {
           e.preventDefault();

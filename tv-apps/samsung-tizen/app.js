@@ -4,6 +4,7 @@
   var lan = document.getElementById('lanUrlInput');
   var status = document.getElementById('gateStatus');
   var modeSwitch = document.getElementById('gateModeSwitch');
+  var menu = document.getElementById('gateMenu');
   var cloudSetup = document.getElementById('cloudSetup');
   var lanSetup = document.getElementById('lanSetup');
   var localMode = /(?:^|[?&])modo=local(?:&|$)/.test(window.location.search);
@@ -78,17 +79,18 @@
     var active = document.activeElement;
     if (key === 10009 || key === 27) {
       if (active.tagName === 'INPUT') return;
-      if (localMode) {
-        event.preventDefault();
-        window.location.replace('index.html');
-      } else {
-        try { if (window.tizen) window.tizen.application.getCurrentApplication().exit(); } catch (e) {}
-      }
+      event.preventDefault();
+      window.location.replace(localMode ? 'rabisca.html' : 'index.html');
       return;
     }
     if (key === 13 && active.tagName === 'A') {
       event.preventDefault();
       active.click();
+      return;
+    }
+    if ((key === 37 || key === 39) && (active === menu || active === modeSwitch)) {
+      event.preventDefault();
+      (key === 37 ? menu : modeSwitch).focus();
       return;
     }
     if (key !== 38 && key !== 40) return;
@@ -97,14 +99,14 @@
     if (!form.hidden) {
       controls.push(form.querySelector('input'), form.querySelector('button'));
     }
-    var index = controls.indexOf(active);
+    var index = active === menu ? 0 : controls.indexOf(active);
     var next = Math.max(0, Math.min(controls.length - 1, index + (key === 38 ? -1 : 1)));
     event.preventDefault();
     controls[next].focus();
   });
 
   if (localMode) {
-    modeSwitch.href = 'index.html';
+    modeSwitch.href = 'rabisca.html';
     modeSwitch.textContent = 'Versão online';
     status.textContent = 'Digite o endereço do servidor do jogo na mesma rede Wi-Fi.';
     lanSetup.hidden = false;

@@ -1,6 +1,8 @@
 import { GameEngine } from './game-engine.js';
 import { dispatchRabiscaMessage } from './rabisca-dispatch.js';
 import { renderQRSVG, renderQRPNG } from './qrcode.js';
+import { GEO_ART } from './geo-art.js';
+export { GeoRoom } from './geo-room.js';
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_IDLE_CONNECTED_MS = 30 * 60 * 1000; // 30 min sem atividade com clientes conectados
@@ -459,6 +461,31 @@ async function allocateUniqueRoomCode(rooms, origin, phoneHost = false) {
   throw new Error('Não foi possível reservar um código de sala.');
 }
 
+async function geoRequest(request, url, rooms) {
+  if (!rooms) return jsonResponse({ ok: false, error: 'Serviço do Geo Quiz indisponível.' }, 503);
+  if (url.pathname === '/api/geo/room' && request.method === 'POST') {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = randomRoomCode();
+      const result = await rooms.getByName(code).fetch(new Request(url.origin + '/init', { method: 'POST' }));
+      if (result.status === 409) continue;
+      if (!result.ok) break;
+      const joinUrl = `${url.origin}/geo.html?s=${code}`;
+      return jsonResponse({ ok: true, code, joinUrl, qrUrl: `${url.origin}/api/qr.png?url=${encodeURIComponent(joinUrl)}` });
+    }
+    return jsonResponse({ ok: false, error: 'Não foi possível criar a sala do Geo Quiz.' }, 503);
+  }
+  const route = url.pathname.match(/^\/api\/geo\/([A-HJ-NP-Z2-9]{4})\/(state|action|clue)$/);
+  if (!route) return jsonResponse({ ok: false, error: 'Rota do Geo Quiz indisponível.' }, 404);
+  const response = await rooms.getByName(route[1]).fetch(request);
+  if (route[2] !== 'clue' || !response.ok) return response;
+
+  const { image } = await response.json();
+  const [type, code] = image.split('/');
+  const svg = GEO_ART[type]?.[code];
+  if (!svg) return jsonResponse({ ok: false, error: 'Imagem indisponível.' }, 404);
+  return new Response(svg, { headers: corsHeaders({ 'Content-Type': 'image/svg+xml' }) });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -467,6 +494,14 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    if (pathname.startsWith('/api/geo/')) {
+      try { return await geoRequest(request, url, env.GEO_ROOM); }
+      catch (err) {
+        console.error('Geo Quiz:', err);
+        return jsonResponse({ ok: false, error: 'Não foi possível conectar à sala do Geo Quiz.' }, 503);
+      }
     }
 
     // Atalho curto de sala /sala/XXXX -> /desenhar?sala=XXXX
