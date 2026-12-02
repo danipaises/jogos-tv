@@ -1,0 +1,12 @@
+/* Tema exclusivo da tela de jogo no aplicativo Samsung. */
+:root { --bg: #101831; --surface: #202b4e; --surface-alt: #334264; --ink: #f4f6ff; --ink-muted: #c9d4ef; --border: #52658b; --primary: #8e9fff; --primary-dark: #b9c5ff; }
+html, body.tv-body { background: #101831; color: #f4f6ff; min-height: 100vh; }
+.tv-body .card, .tv-body .modal-panel { background: #202b4e; color: #f4f6ff; border-color: #52658b; }
+.tv-body .input, .tv-body .player-row, .tv-body .url-box { background: #101831; color: #f4f6ff; border-color: #52658b; }
+.tv-body .input:focus, .tv-body .player-name-input:focus { background: #303e60; color: #fff; }
+.tv-body .btn-ghost { background: #334264; color: #fff; border-color: #8091b7; }
+.tv-body .pill { color: #18213a; }
+.tv-body .qr-frame { background: white; border-color: white; }
+.tv-body .canvas-frame, .tv-body canvas { background: white; }
+.tv-body .modal-panel { border-color: #ffcf70; }
+.tv-body .url-box { color: #dce6ff; }

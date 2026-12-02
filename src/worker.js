@@ -420,6 +420,11 @@ export default {
       return Response.redirect(`${url.origin}/desenhar?sala=${encodeURIComponent(code)}`, 302);
     }
 
+    // Não anuncie uma sala se o armazenamento das salas não estiver configurado.
+    if ((pathname === '/api/room' || pathname === '/ws' || pathname.startsWith('/api/room/')) && !env.RABISCA_ROOM) {
+      return jsonResponse({ ok: false, error: 'Servidor de salas indisponível. Verifique a configuração RABISCA_ROOM.' }, 503);
+    }
+
     // 1. Cria nova sala isolada por casa/TV (sempre gera codigo unico)
     if (pathname === '/api/room' && request.method === 'POST') {
       const code = await allocateUniqueRoomCode(env, url.origin);
