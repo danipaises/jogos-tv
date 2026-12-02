@@ -37,6 +37,7 @@
       <article class="panel">
         <h2 id="lobbyTitle">Esperando jogadores</h2>
         <p id="lobbyDescription"></p>
+        <p id="deckLobby" class="deck-progress"></p>
         <ul id="geoPlayers" class="geo-ranking"></ul>
         <form id="startForm" class="form-panel" hidden>
           <label for="geoLevel">Dificuldade</label>
@@ -57,15 +58,19 @@
         <strong id="geoRound"></strong>
         <strong id="geoClock"></strong>
       </div>
-      <h2 id="geoQuestionText"></h2>
-      <img id="geoClue" class="geo-clue" alt="Imagem do desafio de geografia" hidden>
-      <div id="geoOptions" class="geo-options"></div>
-      <p id="geoAnswerStatus" role="status"></p>
-      <div id="geoResult" hidden>
-        <h3 id="geoCorrect"></h3>
-        <h3>Placar acumulado</h3>
-        <ol id="roundRank" class="geo-ranking"></ol>
-        <button id="geoNext" type="button" hidden>Próxima pergunta</button>
+      <div class="question-content">
+        <div class="question-focus">
+          <h2 id="geoQuestionText"></h2>
+          <img id="geoClue" class="geo-clue" alt="Imagem do desafio de geografia" hidden>
+          <div id="geoOptions" class="geo-options"></div>
+          <p id="geoAnswerStatus" role="status"></p>
+        </div>
+        <div id="geoResult" hidden>
+          <h3 id="geoCorrect"></h3>
+          <h3>Placar acumulado</h3>
+          <ol id="roundRank" class="geo-ranking"></ol>
+          <button id="geoNext" type="button" hidden>Próxima pergunta</button>
+        </div>
       </div>
     </section>
 
@@ -73,7 +78,12 @@
       <h2>Fim de jogo</h2>
       <p id="geoWinner"></p>
       <ol id="finalRank" class="geo-ranking"></ol>
-      <a id="geoPlayAgain" class="geo-link" href="geo.html?tv=1" hidden>Nova sala</a>
+      <p id="deckFinished" class="deck-progress"></p>
+      <p id="geoReplayHint" hidden>Jogue novamente pelo celular administrador para manter esta sala.</p>
+      <div class="finish-actions">
+        <button id="geoReplay" type="button" hidden>Jogar novamente nesta sala</button>
+        <a id="geoPlayAgain" class="geo-link" href="geo.html?tv=1&amp;nova=1" hidden>Criar outra sala</a>
+      </div>
     </section>
   </main>
   <script src="geo.js"></script>

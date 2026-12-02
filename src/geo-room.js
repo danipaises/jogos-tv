@@ -1,4 +1,4 @@
-import { LEVELS, makeQuestions } from './geo-questions.js';
+import { LEVELS, QUESTION_COUNT, drawQuestion, restoreQuestionId } from './geo-questions.js';
 
 const LIFETIME = 45 * 60 * 1000;
 const MIN_PLAYERS = 2;
@@ -18,6 +18,14 @@ export class GeoRoom {
     this.storage = ctx.storage;
     ctx.blockConcurrencyWhile(async () => {
       this.game = await this.storage.get('game');
+      if (this.game && !Array.isArray(this.game.seen)) {
+        const game = this.game;
+        game.roundCount = game.questions.length;
+        game.questions = game.questions.slice(0, game.index + 1);
+        game.seen = [...new Set(game.questions.map(restoreQuestionId).filter(Boolean))];
+        game.cycle = 1;
+        game.match = game.questions.length ? 1 : 0;
+      }
     });
   }
 
@@ -35,6 +43,13 @@ export class GeoRoom {
 
   openQuestion() {
     const game = this.game;
+    const { wrapped, question } = drawQuestion(game.difficulty, game.seen, game.questions);
+    if (wrapped) {
+      game.seen = [];
+      game.cycle++;
+    }
+    game.seen.push(question.id);
+    game.questions.push(question);
     game.phase = 'question';
     game.answers = {};
     game.deadline = Date.now() + LEVELS[game.difficulty].seconds * 1000;
@@ -60,7 +75,11 @@ export class GeoRoom {
       hostId: game.players[0]?.id ?? null,
       difficulty: game.difficulty,
       round: game.index + 1,
-      total: game.questions.length,
+      total: game.roundCount,
+      match: game.match,
+      deckSeen: game.seen.length,
+      deckTotal: QUESTION_COUNT,
+      cycle: game.cycle,
       deadline: game.deadline,
       serverNow: Date.now(),
       answered: Object.keys(game.answers).map(Number),
@@ -92,6 +111,8 @@ export class GeoRoom {
 
     if (!player) return error('Entre na sala para jogar.', 403);
 
+    if (input.match !== undefined && input.match !== game.match) return error('A partida já mudou.', 409);
+
     if (input.type === 'answer') {
       if (game.phase !== 'question' || input.round !== game.index + 1) return error('Tempo encerrado para esta pergunta.', 409);
       if (Object.hasOwn(game.answers, player.id)) return error('Resposta já registrada.', 409);
@@ -109,15 +130,25 @@ export class GeoRoom {
       if (game.players.length < MIN_PLAYERS) return error('Precisamos de pelo menos dois celulares.');
       if (!Object.hasOwn(LEVELS, input.difficulty) || ![4, 6, 8].includes(input.count)) return error('Confira a dificuldade e o número de perguntas.');
       game.difficulty = input.difficulty;
-      game.questions = makeQuestions(game.difficulty, input.count);
+      game.questions = [];
+      game.roundCount = input.count;
+      game.match++;
       this.openQuestion();
     } else if (input.type === 'next') {
       if (game.phase !== 'result' || input.round !== game.index + 1) return error('Aguarde o resultado da rodada.', 409);
-      if (game.index + 1 === game.questions.length) game.phase = 'finished';
+      if (game.index + 1 === game.roundCount) game.phase = 'finished';
       else {
         game.index++;
         this.openQuestion();
       }
+    } else if (input.type === 'replay') {
+      if (game.phase !== 'finished') return error('A partida ainda está em andamento.', 409);
+      game.phase = 'lobby';
+      game.index = 0;
+      game.questions = [];
+      game.roundCount = 0;
+      game.answers = {};
+      for (const person of game.players) person.score = 0;
     } else {
       return error('Ação desconhecida.');
     }
@@ -129,7 +160,10 @@ export class GeoRoom {
     const url = new URL(request.url);
     if (url.pathname === '/init' && request.method === 'POST') {
       if (this.game) return error('Código em uso.', 409);
-      this.game = { phase: 'lobby', players: [], difficulty: null, questions: [], index: 0, deadline: null, answers: {} };
+      this.game = {
+        phase: 'lobby', players: [], difficulty: null, questions: [], index: 0,
+        roundCount: 0, match: 0, deadline: null, answers: {}, seen: [], cycle: 1,
+      };
       await this.save();
       return reply({ ok: true });
     }
@@ -139,7 +173,8 @@ export class GeoRoom {
       const game = this.game;
       const round = Number(url.searchParams.get('round'));
       const image = game.questions[game.index]?.image;
-      if (!image || round !== game.index + 1) return error('Imagem indisponível.', 404);
+      const match = url.searchParams.get('match');
+      if (!image || round !== game.index + 1 || (match !== null && Number(match) !== game.match)) return error('Imagem indisponível.', 404);
       return reply({ image });
     }
 

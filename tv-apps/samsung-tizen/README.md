@@ -4,7 +4,11 @@ O menu abre os dois jogos no mesmo aplicativo. Rabisca Aí! usa um celular para
 desenhar e escolher a dificuldade da rodada. Geo Quiz usa de 2 a 12 celulares,
 um por jogador. O primeiro celular da sala do Geo Quiz escolhe a dificuldade,
 inicia a partida e avança entre as perguntas. As respostas aparecem na TV com o
-placar acumulado.
+placar acumulado. Depois do resultado, **Jogar novamente nesta sala** preserva o
+código, os jogadores e as perguntas já exibidas. O baralho tem 300 perguntas e
+só reinicia quando a sala tiver passado por todas. O tempo e o número de
+alternativas continuam seguindo o nível escolhido. Quando as perguntas daquele
+nível acabam, entram as inéditas dos outros níveis.
 
 O Geo Quiz usa a internet. Rabisca Aí! oferece o modo online e a conexão a um
 servidor compatível na rede local.
