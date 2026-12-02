@@ -1223,18 +1223,49 @@ select {
 
 .tv-mode .tv-lobby-grid {
   display: grid;
-  grid-template-columns: 1.12fr 0.88fr;
-  gap: 20px;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 18px;
   align-items: start;
 }
 
 .tv-mode .tv-brand-header h1 {
-  font-size: clamp(1.7rem, 2.5vw, 2.35rem);
+  font-size: clamp(1.55rem, 2.3vw, 2.25rem);
+}
+
+.tv-mode .qr-frame {
+  width: clamp(190px, 22vw, 270px);
+  height: clamp(190px, 22vw, 270px);
+  padding: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .tv-mode .qr-frame img {
-  width: clamp(210px, 21vw, 290px);
-  height: clamp(210px, 21vw, 290px);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (max-height: 780px) {
+  .tv-mode .tv-lobby {
+    padding: 10px 18px;
+    gap: 10px;
+  }
+  .tv-mode .tv-brand-header {
+    padding: 10px 16px;
+  }
+  .tv-mode .player-list {
+    max-height: 170px;
+  }
+  .tv-mode .qr-card {
+    gap: 8px;
+    padding: 14px;
+  }
+  .tv-mode .qr-frame {
+    width: 185px;
+    height: 185px;
+    padding: 8px;
+  }
 }
 
 .tv-mode .url-box {
