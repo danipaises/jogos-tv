@@ -42,6 +42,9 @@
       this.clockOffsetMs = 0;
       this._reconnectDelay = 600;
       this._shouldReconnect = true;
+      this._polling = false;
+      this._pollTimer = null;
+      this._actionQueue = Promise.resolve();
       this._target = resolveConnectionTarget(role);
       this.httpBase = this._target.httpBase;
       this.roomCode = this._target.roomCode;
@@ -57,11 +60,14 @@
       try {
         this.ws = new WebSocket(this._target.wsUrl);
       } catch {
+        this._startHttpFallback();
         this._scheduleReconnect();
         return;
       }
 
       this.ws.addEventListener('open', () => {
+        this._polling = false;
+        clearTimeout(this._pollTimer);
         this.connected = true;
         this._reconnectDelay = 600;
         if (this.handlers.onConnectionChange) {
@@ -86,7 +92,8 @@
 
       this.ws.addEventListener('close', () => {
         this.connected = false;
-        if (this.handlers.onConnectionChange) {
+        this._startHttpFallback();
+        if (!this._polling && this.handlers.onConnectionChange) {
           this.handlers.onConnectionChange(false);
         }
         if (this._shouldReconnect) {
@@ -99,6 +106,33 @@
       });
     }
 
+    // HTTP é uma alternativa para a tela da TV quando o WebSocket não conecta.
+    // O celular continua usando WebSocket, pois recebe dados privados da rodada.
+    _startHttpFallback() {
+      if (this._polling || this.role !== 'tv' || !this.roomCode || !this.httpBase) return;
+      this._polling = true;
+      const poll = () => {
+        if (!this._polling) return;
+        fetch(`${this.httpBase}/api/room/${encodeURIComponent(this.roomCode)}/state`, { cache: 'no-store' })
+          .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+          .then((data) => {
+            if (!this._polling) return;
+            if (!data.state || !Array.isArray(data.strokes)) throw new Error('Estado inválido');
+            this.clockOffsetMs = data.serverNow - Date.now();
+            if (!this.connected && this.handlers.onConnectionChange) this.handlers.onConnectionChange(true);
+            this.connected = true;
+            if (this.handlers.onMessage) this.handlers.onMessage({ type: 'sync', state: data.state, strokes: data.strokes });
+          })
+          .catch(() => {
+            if (!this._polling) return;
+            this.connected = false;
+            if (this.handlers.onConnectionChange) this.handlers.onConnectionChange(false);
+          })
+          .then(() => { if (this._polling) this._pollTimer = setTimeout(poll, 1500); });
+      };
+      poll();
+    }
+
     _scheduleReconnect() {
       const delay = this._reconnectDelay;
       this._reconnectDelay = Math.min(2500, Math.round(this._reconnectDelay * 1.4));
@@ -106,8 +140,19 @@
     }
 
     send(payload) {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
-      this.ws.send(JSON.stringify(payload));
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify(payload));
+        return true;
+      }
+      if (!this._polling || !this.connected) return false;
+      this._actionQueue = this._actionQueue.then(() => fetch(
+        `${this.httpBase}/api/room/${encodeURIComponent(this.roomCode)}/action`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
+      )).then((res) => res.json().then((data) => {
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Não foi possível enviar a ação');
+      })).catch((err) => {
+        if (this.handlers.onMessage) this.handlers.onMessage({ type: 'error', message: err.message });
+      });
       return true;
     }
 

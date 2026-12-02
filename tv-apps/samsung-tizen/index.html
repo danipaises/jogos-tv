@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src * 'self' data: blob: ws: wss:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src * ws: wss:;">
+  <title>Rabisca Aí! · Samsung TV</title>
+  <link rel="stylesheet" href="gate.css">
+</head>
+<body>
+  <main class="gate-card">
+    <header class="gate-head">
+      <img class="logo" src="icon.png" alt="">
+      <div><p class="eyebrow">GAMES PAÍSES · SAMSUNG TV</p><h1>Rabisca Aí!</h1><p class="intro">Escolha como conectar e jogue com a família.</p></div>
+    </header>
+    <div class="gate-grid">
+      <section class="mode-box">
+        <h2>🌐 Jogar pela internet</h2>
+        <p>Crie uma sala e conecte os celulares usando o QR Code.</p>
+        <button id="btnStartCloud" class="focusable primary">Criar sala online</button>
+        <label for="relayUrlInput">Endereço do servidor online</label>
+        <input id="relayUrlInput" class="focusable" type="url" spellcheck="false">
+      </section>
+      <section class="mode-box">
+        <h2>🏠 Jogar na rede local</h2>
+        <p>Conecte-se ao servidor do jogo já aberto na mesma rede Wi-Fi.</p>
+        <button id="btnStartLan" class="focusable secondary">Conectar na rede local</button>
+        <label for="lanUrlInput">Endereço do servidor local</label>
+        <input id="lanUrlInput" class="focusable" type="url" placeholder="http://192.168.1.50:8080" spellcheck="false">
+      </section>
+    </div>
+    <p id="gateStatus" class="gate-status" role="status" aria-live="polite">Use as setas do controle e aperte OK para selecionar.</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

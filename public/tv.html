@@ -13,6 +13,12 @@
        FASE 1: LOBBY / CONFIGURACAO (TABLET)
        ======================================================= -->
   <main id="tvLobby" class="tv-lobby">
+    <section id="phoneTvLobby" class="phone-tv-lobby hidden">
+      <div class="qr-frame"><img id="phoneTvQr" alt="QR Code para entrar na sala"></div>
+      <span id="phoneTvRoom" class="tv-room-pill"></span>
+      <p id="phoneTvStatus" role="status">Conectando à sala...</p>
+      <a href="index.html" class="btn btn-family-back">← Voltar</a>
+    </section>
     <header class="tv-brand-header">
       <div class="brand-title">
         <div class="brand-logo">🎨</div>
@@ -25,7 +31,7 @@
       <div class="tv-header-actions">
         <a href="/" class="btn btn-family-back">← Voltar aos 12 jogos</a>
         <span id="tvWsBadge" class="pill pill-warn">Conectando...</span>
-        <button id="btnOpenWords" class="btn btn-ghost">📝 Palavras (<span id="totalWordsCount">0</span>)</button>
+        <button id="btnOpenWords" class="btn btn-ghost">📝 Palavras (<span id="totalWordsCount">…</span>)</button>
         <button id="btnFullscreenLobby" class="btn btn-ghost">⛶ Tela Cheia</button>
       </div>
     </header>

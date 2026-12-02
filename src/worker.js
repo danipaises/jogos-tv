@@ -136,6 +136,8 @@ export class RabiscaRoom {
     this.lastHttpTvPoll = 0;
     this.lastActivityAt = Date.now();
     this.readyPromise = null;
+    this.phoneHost = false;
+    this.hostKey = null;
     this.engine = new GameEngine({
       onChange: () => {
         this._broadcastState();
@@ -148,6 +150,8 @@ export class RabiscaRoom {
       this.readyPromise = (async () => {
         const snap = await this.ctx.storage.get('snapshot');
         if (snap) {
+          this.phoneHost = Boolean(snap.phoneHost);
+          this.hostKey = snap.hostKey || null;
           this.strokeVersion = importEngineSnapshot(this.engine, snap);
           if (typeof snap.lastActivityAt === 'number') {
             this.lastActivityAt = snap.lastActivityAt;
@@ -183,6 +187,8 @@ export class RabiscaRoom {
   async _persist(scheduleAlarm = true) {
     const snap = exportEngineSnapshot(this.engine, this.strokeVersion);
     snap.lastActivityAt = this.lastActivityAt;
+    snap.phoneHost = this.phoneHost;
+    snap.hostKey = this.hostKey;
     await this.ctx.storage.put('snapshot', snap);
     if (scheduleAlarm) {
       await this.ctx.storage.setAlarm(this._nextAlarmTime());
@@ -199,6 +205,8 @@ export class RabiscaRoom {
       }
     }
     this.engine._resetMatchState();
+    this.phoneHost = false;
+    this.hostKey = null;
     this.strokeVersion = 1;
     this.lastHttpTvPoll = 0;
     await this.ctx.storage.deleteAll();
@@ -230,14 +238,22 @@ export class RabiscaRoom {
     }
   }
 
+  _stateFor(att, counts = this._getCounts()) {
+    const isHost = this.phoneHost && Boolean(this.hostKey) && att?.role === 'drawer' && att.key === this.hostKey;
+    const isDrawer = att?.role === 'drawer' && (!this.phoneHost || isHost);
+    return {
+      ...this.engine.getStateForRole(isDrawer ? 'drawer' : 'tv', counts),
+      phoneHost: this.phoneHost,
+      isHost,
+      hostJoined: Boolean(this.hostKey),
+    };
+  }
+
   _broadcastState() {
     const counts = this._getCounts();
-    const tvMsg = JSON.stringify({ type: 'state', state: this.engine.getStateForRole('tv', counts) });
-    const drawerMsg = JSON.stringify({ type: 'state', state: this.engine.getStateForRole('drawer', counts) });
     for (const ws of this.ctx.getWebSockets()) {
-      const att = ws.deserializeAttachment ? ws.deserializeAttachment() : {};
       try {
-        ws.send(att && att.role === 'drawer' ? drawerMsg : tvMsg);
+        ws.send(JSON.stringify({ type: 'state', state: this._stateFor(ws.deserializeAttachment(), counts) }));
       } catch {
         // Ignora socket fechado
       }
@@ -267,8 +283,18 @@ export class RabiscaRoom {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
+    if (url.pathname === '/__create_phone_room' && request.method === 'POST') {
+      if (this.phoneHost || this.ctx.getWebSockets().length || this.lastHttpTvPoll ||
+          this.engine.phase !== 'lobby') return jsonResponse({ ok: false }, 409);
+      this.phoneHost = true;
+      this._touchActivity();
+      await this._persist();
+      return jsonResponse({ ok: true });
+    }
+
     if (url.pathname.endsWith('/__busy') && request.method === 'GET') {
       const busy =
+        this.phoneHost ||
         this.ctx.getWebSockets().length > 0 ||
         this.engine.phase !== 'lobby' ||
         Date.now() - this.lastHttpTvPoll < 60000;
@@ -296,7 +322,7 @@ export class RabiscaRoom {
       server.send(
         JSON.stringify({
           type: 'sync',
-          state: this.engine.getStateForRole(role, counts),
+          state: this._stateFor({ role }, counts),
           strokes: this.engine.strokes,
         })
       );
@@ -316,12 +342,13 @@ export class RabiscaRoom {
         serverNow: Date.now(),
         strokeVersion: this.strokeVersion,
         unchangedStrokes,
-        state: this.engine.getStateForRole('tv', counts),
+        state: this._stateFor(null, counts),
         strokes: unchangedStrokes ? null : this.engine.strokes,
       });
     }
 
     if (url.pathname.endsWith('/action') && request.method === 'POST') {
+      if (this.phoneHost) return jsonResponse({ ok: false, error: 'Use o celular administrador para controlar a partida.' }, 403);
       let msg;
       try {
         msg = await request.json();
@@ -357,6 +384,35 @@ export class RabiscaRoom {
     } catch {
       return;
     }
+    if (!msg || typeof msg.type !== 'string') return;
+    if (this.phoneHost) {
+      const att = ws.deserializeAttachment();
+      if (msg.type === 'claim_phone_host') {
+        if (att?.role !== 'drawer' || typeof msg.key !== 'string' || !/^[a-f0-9]{32}$/.test(msg.key)) return;
+        if (!this.hostKey) this.hostKey = msg.key;
+        if (this.hostKey === msg.key) ws.serializeAttachment({ role: 'drawer', key: msg.key });
+        this._touchActivity();
+        await this._persist();
+        this._broadcastState();
+        return;
+      }
+      if (att?.role !== 'drawer' || !this.hostKey || att.key !== this.hostKey) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Somente o celular administrador controla a partida.' }));
+        return;
+      }
+      if (msg.type === 'start_phone_game') {
+        this._touchActivity();
+        const result = this.engine.startPhoneGame(msg);
+        if (result.ok) {
+          this.strokeVersion++;
+          await this._persist();
+        } else {
+          ws.send(JSON.stringify({ type: 'error', message: result.error }));
+        }
+        return;
+      }
+    }
+
     this._touchActivity();
 
     dispatchRabiscaMessage(this.engine, msg, {
@@ -387,27 +443,27 @@ export class RabiscaRoom {
   }
 }
 
-async function allocateUniqueRoomCode(env, origin) {
-  let code = randomRoomCode();
-  for (let attempt = 0; attempt < 4; attempt++) {
-    try {
-      const checkRes = await env.RABISCA_ROOM.get(env.RABISCA_ROOM.idFromName(code)).fetch(
-        new Request(`${origin}/__busy`)
-      );
-      const checkData = await checkRes.json();
-      if (!checkData.busy) break;
-    } catch {
-      break;
-    }
-    code = randomRoomCode();
+async function allocateUniqueRoomCode(rooms, origin, phoneHost = false) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = randomRoomCode();
+    const room = rooms.get(rooms.idFromName(code));
+    const check = await room.fetch(new Request(
+      origin + (phoneHost ? '/__create_phone_room' : '/__busy'),
+      { method: phoneHost ? 'POST' : 'GET' }
+    ));
+    if (phoneHost && check.status === 409) continue;
+    if (!check.ok) throw new Error('Não foi possível acessar o serviço de salas.');
+    const data = await check.json();
+    if (phoneHost ? data.ok === true : data.busy === false) return code;
   }
-  return code;
+  throw new Error('Não foi possível reservar um código de sala.');
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const pathname = url.pathname;
+    const rooms = env.RABISCA_ROOM || env['jogos-tv'];
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders() });
@@ -420,9 +476,21 @@ export default {
       return Response.redirect(`${url.origin}/desenhar?sala=${encodeURIComponent(code)}`, 302);
     }
 
+    // Não anuncie uma sala se o armazenamento das salas não estiver configurado.
+    if ((pathname === '/api/room' || pathname === '/ws' || pathname.startsWith('/api/room/')) && !rooms) {
+      return jsonResponse({ ok: false, error: 'Servidor de salas indisponível. Verifique a configuração RABISCA_ROOM.' }, 503);
+    }
+
     // 1. Cria nova sala isolada por casa/TV (sempre gera codigo unico)
     if (pathname === '/api/room' && request.method === 'POST') {
-      const code = await allocateUniqueRoomCode(env, url.origin);
+      const phoneHost = url.searchParams.get('mode') === 'phone-host';
+      let code;
+      try {
+        code = await allocateUniqueRoomCode(rooms, url.origin, phoneHost);
+      } catch (err) {
+        console.error('Falha ao criar sala:', err);
+        return jsonResponse({ ok: false, error: 'Servidor de salas indisponível. Tente criar a sala novamente.' }, 503);
+      }
       const origin = url.origin;
       const wsOrigin = origin.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
       const drawerUrl = `${origin}/desenhar?sala=${code}`;
@@ -430,6 +498,7 @@ export default {
       return jsonResponse({
         ok: true,
         code,
+        phoneHost,
         tvUrl,
         drawerUrl,
         wsTvUrl: `${wsOrigin}/ws?room=${code}&role=tv`,
@@ -475,24 +544,29 @@ export default {
       if (!code) {
         return jsonResponse({ ok: false, error: 'Codigo de sala obrigatorio.' }, 400);
       }
-      const id = env.RABISCA_ROOM.idFromName(code);
-      return env.RABISCA_ROOM.get(id).fetch(request);
+      const id = rooms.idFromName(code);
+      return rooms.get(id).fetch(request);
     }
 
     const roomMatch = pathname.match(/^\/api\/room\/([A-Za-z0-9_-]{2,12})\/(state|action)$/);
     if (roomMatch) {
       const code = sanitizeRoomCode(roomMatch[1]);
       if (!code) return jsonResponse({ ok: false, error: 'Codigo invalido.' }, 400);
-      const id = env.RABISCA_ROOM.idFromName(code);
-      return env.RABISCA_ROOM.get(id).fetch(request);
+      const id = rooms.idFromName(code);
+      return rooms.get(id).fetch(request);
     }
 
     // /tv sem ?sala= gera automaticamente um codigo exclusivo de sala e redireciona
     if (pathname === '/tv' || pathname === '/rabisca') {
       const existing = sanitizeRoomCode(url.searchParams.get('sala') || url.searchParams.get('room'));
       if (!existing) {
-        const freshCode = await allocateUniqueRoomCode(env, url.origin);
-        return Response.redirect(`${url.origin}/tv?sala=${encodeURIComponent(freshCode)}&tv=1`, 302);
+        try {
+          const freshCode = await allocateUniqueRoomCode(rooms, url.origin);
+          return Response.redirect(`${url.origin}/tv?sala=${encodeURIComponent(freshCode)}&tv=1`, 302);
+        } catch (err) {
+          console.error('Falha ao abrir TV:', err);
+          return jsonResponse({ ok: false, error: 'Servidor de salas indisponível.' }, 503);
+        }
       }
     }
 

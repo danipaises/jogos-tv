@@ -1,0 +1,14 @@
+#!/bin/sh
+# Prepare os arquivos para empacotar e assinar com o Tizen Studio.
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
+DEST=${1:-"$SCRIPT_DIR/build"}
+mkdir -p "$DEST/shared"
+cp "$SCRIPT_DIR/config.xml" "$SCRIPT_DIR/index.html" "$SCRIPT_DIR/gate.css" "$SCRIPT_DIR/tv-theme.css" "$SCRIPT_DIR/app.js" "$SCRIPT_DIR/icon.png" "$DEST/"
+cp "$ROOT/public/tv.js" "$ROOT/public/drawer.js" "$DEST/"
+cp "$ROOT/public/shared/"*.js "$ROOT/public/shared/styles.css" "$DEST/shared/"
+# O aplicativo Tizen carrega estes arquivos de forma local, sem raiz HTTP.
+sed 's|href="/shared/styles.css"|href="shared/styles.css"|; s|</head>|<link rel="stylesheet" href="tv-theme.css"></head>|; s|src="/shared/|src="shared/|g; s|src="/tv.js"|src="tv.js"|' "$ROOT/public/tv.html" > "$DEST/tv.html"
+sed 's|href="/shared/styles.css"|href="shared/styles.css"|; s|src="/shared/|src="shared/|g; s|src="/drawer.js"|src="drawer.js"|' "$ROOT/public/desenhar.html" > "$DEST/desenhar.html"
+printf 'Arquivos preparados em %s. Empacote e assine pelo Tizen Studio.\n' "$DEST"
