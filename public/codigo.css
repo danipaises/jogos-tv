@@ -1,0 +1,21 @@
+#codigoStatus { color: #ffe5ab; font-weight: bold; }
+#codigoStatus:empty, #codigoAttempts:empty { display: none; }
+#codigoRetry { align-self: flex-start; margin-bottom: 1vh; }
+.mission-panel { flex: 1; display: flex; flex-direction: column; }
+.mission-center { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.mission-center h2 { font-size: clamp(1.55rem, 4vw, 3.5rem); margin: 0 0 12px; color: #a2f8dc; }
+.mission-center p { margin: 0 auto 2vh; max-width: 47ch; }
+.geo-tv .mission-center p { font-size: clamp(1.15rem, 2vw, 2rem); }
+.code-symbols { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 14px; }
+.code-symbol { display: flex; flex-direction: column; gap: 4px; align-items: center; min-width: 68px; padding: 8px; border: 2px solid #91afd4; border-radius: 12px; color: #fff; background: #274568; font-weight: 700; }
+.code-symbol-icon { font-family: Arial, sans-serif; line-height: 1; font-size: 2rem; color: #ffe5ab; }
+.geo-tv .code-symbol { min-width: clamp(80px, 11vw, 190px); padding: 1.5vh 1vw; font-size: clamp(1rem, 2vw, 1.7rem); }
+.geo-tv .code-symbol-icon { font-size: clamp(2rem, 5vw, 5.2rem); }
+.code-symbol.empty { border-style: dashed; opacity: .65; background: #152846; }
+.code-secret { padding: 12px 16px; margin: 10px auto 18px; max-width: 560px; width: 100%; border: 2px solid #82c7ae; border-radius: 12px; background: #244b4a; text-align: left; }
+.code-secret h3 { margin-bottom: 8px; color: #ccfae9; }
+.code-secret ul { margin-bottom: 0; padding-left: 20px; }
+.code-secret li + li { margin-top: 6px; }
+.code-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+#codigoDraft .code-symbol { min-width: 44px; }
+.mission-panel #codigoDraftLabel { font-weight: bold; }

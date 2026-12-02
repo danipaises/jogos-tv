@@ -8,6 +8,8 @@ mkdir -p "$DEST/shared"
 cp "$SCRIPT_DIR/config.xml" "$SCRIPT_DIR/index.html" "$SCRIPT_DIR/gate.css" "$SCRIPT_DIR/tv-theme.css" "$SCRIPT_DIR/app.js" "$SCRIPT_DIR/icon.png" "$SCRIPT_DIR/rabisca.html" "$SCRIPT_DIR/rabisca-icon.png" \
   "$SCRIPT_DIR/menu.css" "$SCRIPT_DIR/menu.js" "$DEST/"
 cp "$ROOT/public/geo.html" "$ROOT/public/geo.css" "$ROOT/public/geo.js" "$DEST/"
+cp "$ROOT/public/memoria.html" "$ROOT/public/memoria.css" "$ROOT/public/memoria.js" "$DEST/"
+cp "$ROOT/public/codigo.html" "$ROOT/public/codigo.css" "$ROOT/public/codigo.js" "$DEST/"
 cp "$ROOT/public/tv.js" "$ROOT/public/drawer.js" "$DEST/"
 cp "$ROOT/public/shared/"*.js "$ROOT/public/shared/styles.css" "$DEST/shared/"
 # O aplicativo Tizen carrega estes arquivos de forma local, sem raiz HTTP.

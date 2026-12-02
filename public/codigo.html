@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Código da Tripulação · Países Games TV</title>
+  <link rel="stylesheet" href="geo.css">
+  <link rel="stylesheet" href="codigo.css">
+</head>
+<body>
+  <main class="geo-wrap">
+    <header class="geo-header">
+      <h1>Código da Tripulação</h1>
+      <a id="codigoBack" class="geo-link" href="index.html">← Voltar aos jogos</a>
+    </header>
+    <p id="codigoStatus" role="status"></p>
+    <button id="codigoRetry" type="button" hidden>Tentar novamente</button>
+    <form id="codigoOpen" class="panel form-panel" hidden>
+      <label for="codigoRoomCode">Código da sala na TV</label>
+      <input id="codigoRoomCode" maxlength="4" required placeholder="ABCD" autocomplete="off" autocapitalize="characters">
+      <button type="submit">Abrir sala</button>
+    </form>
+    <form id="codigoJoin" class="panel form-panel" hidden>
+      <label for="codigoName">Seu nome</label>
+      <input id="codigoName" maxlength="22" required autocomplete="nickname" placeholder="Como a TV deve chamar você?">
+      <button type="submit">Entrar na tripulação</button>
+    </form>
+
+    <section id="codigoLobby" class="lobby-grid" aria-label="Sala de espera" hidden>
+      <article id="codigoInvite" class="panel invite" hidden>
+        <h2>Escaneie com seu celular</h2>
+        <img id="codigoQr" width="250" height="250" alt="QR Code para entrar na tripulação">
+        <strong id="codigoRoom" class="room-code"></strong>
+        <p>De 2 a 6 jogadores. Cada um recebe uma pista.</p>
+      </article>
+      <article class="panel">
+        <h2 id="codigoLobbyTitle">Esperando a tripulação</h2>
+        <p>Compartilhem as pistas em voz alta para descobrir a ordem dos símbolos.</p>
+        <ul id="codigoTeam" class="geo-ranking"></ul>
+        <form id="codigoStart" class="form-panel" hidden>
+          <label for="codigoLevel">Dificuldade</label>
+          <select id="codigoLevel">
+            <option value="facil">Fácil · 1 painel · posições diretas</option>
+            <option value="medio">Médio · 2 painéis · pistas de ordem</option>
+            <option value="dificil">Difícil · 3 painéis · pistas combinadas</option>
+          </select>
+          <button id="codigoLaunch" type="submit" disabled>Iniciar missão</button>
+        </form>
+        <p id="codigoLobbyWait">O primeiro celular escolhe a dificuldade e inicia.</p>
+      </article>
+    </section>
+
+    <section id="codigoPanel" class="panel mission-panel" hidden>
+      <div class="question-meta"><strong id="codigoRound"></strong><strong id="codigoClock"></strong></div>
+      <div id="codigoMission" class="mission-center">
+        <h2 id="codigoHeadline"></h2>
+        <p id="codigoMessage"></p>
+        <div id="codigoSymbolBank" class="code-symbols"></div>
+        <p id="codigoAttempts"></p>
+        <div id="codigoSecret" class="code-secret" hidden>
+          <h3>Suas pistas</h3>
+          <ul id="codigoClues"></ul>
+        </div>
+        <form id="codigoSubmit" hidden>
+          <p id="codigoDraftLabel">Ordem escolhida pela equipe</p>
+          <div id="codigoDraft" class="code-symbols" aria-labelledby="codigoDraftLabel" aria-live="polite"></div>
+          <div class="code-actions">
+            <button id="codigoUndo" type="button">Apagar último</button>
+            <button id="codigoSend" type="submit">Verificar código</button>
+          </div>
+        </form>
+        <div id="codigoSolution" class="code-symbols" hidden></div>
+        <div class="code-actions">
+          <button id="codigoNext" type="button" hidden>Próximo painel</button>
+          <button id="codigoReplay" type="button" hidden>Jogar novamente</button>
+          <a id="codigoNew" class="geo-link" href="codigo.html?tv=1&amp;nova=1" hidden>Criar outra sala</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="codigo.js"></script>
+</body>
+</html>
