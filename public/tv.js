@@ -15,6 +15,7 @@
   if (phoneLobby) {
     document.body.classList.add('phone-tv-mode');
     $('phoneTvLobby').classList.remove('hidden');
+    $('phoneTvModeSwitch').focus();
     phoneQrFrame.classList.add('hidden');
     $('phoneTvQr').addEventListener('error', () => {
       $('phoneTvStatus').textContent = 'Não foi possível carregar o QR Code. Use o código da sala no site.';
