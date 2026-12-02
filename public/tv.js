@@ -111,7 +111,7 @@
       const res = await fetch(infoUrl);
       const info = await res.json();
       $('drawerUrlBox').textContent = info.drawerUrl;
-      $('qrImage').src = `${base}/api/qr.svg?url=${encodeURIComponent(info.drawerUrl)}&t=${Date.now()}`;
+      $('qrImage').src = `${base}/api/qr.png?url=${encodeURIComponent(info.drawerUrl)}&scale=10&t=${Date.now()}`;
       const openHere = document.querySelector('a[href="/desenhar"]');
       if (openHere && room && wsClient.isExternalRelay) {
         openHere.href = `/desenhar?relay=${encodeURIComponent(base)}&sala=${encodeURIComponent(room)}`;

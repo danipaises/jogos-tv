@@ -419,7 +419,7 @@ function renderQRSVG(text, options = {}) {
   }
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="QR Code">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="QR Code">`,
     `<rect width="${total}" height="${total}" fill="${lightColor}"/>`,
     `<path d="${paths.join('')}" fill="${darkColor}"/>`,
     `</svg>`,
