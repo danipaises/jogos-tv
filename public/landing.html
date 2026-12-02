@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Games Países TV · Rabisca Aí! — O Primeiro Jogo da Nossa Plataforma de TV</title>
+  <link rel="stylesheet" href="/shared/styles.css" />
+  <style>
+    .hero-wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .hero-banner {
+      background: linear-gradient(135deg, #151936 0%, #242B59 60%, #3730A3 100%);
+      color: #FBF6E9;
+      border-radius: 26px;
+      border: 2px solid #F59E0B;
+      padding: 32px 28px;
+      box-shadow: 0 14px 36px rgba(21, 25, 54, 0.22);
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .hero-banner { grid-template-columns: 1fr; }
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid #F59E0B;
+      color: #FFDA79;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+    .hero-banner h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+      line-height: 1.1;
+    }
+    .hero-banner p {
+      margin: 0 0 18px;
+      color: #D7DCF5;
+      font-size: 1.08rem;
+      line-height: 1.5;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .join-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .join-card h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      color: #FFDA79;
+    }
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+    .join-row input {
+      text-transform: uppercase;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-align: center;
+      font-size: 1.1rem;
+    }
+    .tv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .tv-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tv-card h3 {
+      margin: 0;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tv-card p {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.96rem;
+      line-height: 1.45;
+      flex: 1;
+    }
+    .roadmap-card {
+      background: linear-gradient(135deg, #FEF3C7 0%, #FFFBEB 100%);
+      border: 2px dashed #D97706;
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="hero-wrap">
+    <section class="hero-banner">
+      <div>
+        <span class="hero-tag">📺 GAMES PAÍSES TV · NOVIDADE PARA SALA</span>
+        <h1>Rabisca Aí! é o nosso primeiro jogo para TV</h1>
+        <p>
+          Transforme a TV da sua sala na lousa principal e use os celulares da família para desenhar e adivinhar em tempo real.
+          <strong>Este é apenas o começo:</strong> novos jogos para TV serão lançados aqui em breve!
+        </p>
+        <div class="hero-actions">
+          <button id="btnOpenNewTvRoom" class="btn btn-amber btn-lg">📺 Abrir Tela da TV Agora</button>
+          <a href="/desenhar" class="btn btn-emerald btn-lg" style="text-decoration:none;">🎨 Abrir Tela de Desenho</a>
+        </div>
+      </div>
+
+      <div class="join-card">
+        <h2>📱 Já tem uma sala aberta na TV?</h2>
+        <p style="margin:0; font-size:0.9rem; color:#D7DCF5;">
+          Digite o código de 4 letras que aparece na sua TV para entrar direto do celular:
+        </p>
+        <form id="joinRoomForm" class="join-row">
+          <input id="joinRoomCode" class="input" maxlength="8" placeholder="EX: A7K2" autocomplete="off" />
+          <button type="submit" class="btn btn-emerald">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="tv-grid">
+      <article class="tv-card">
+        <h3>🤖 Android TV &amp; Google TV</h3>
+        <span class="pill pill-live" style="align-self:flex-start;">100% Offline • Servidor na TV</span>
+        <p>
+          Instale o APK direto na sua Android TV ou Google TV. Ao abrir o aplicativo, a própria TV cria o servidor Wi-Fi local em segundos e exibe o QR Code sem depender de internet.
+        </p>
+        <a href="/downloads/RabiscaAi-AndroidTV-Offline.apk" class="btn btn-primary" style="text-decoration:none;">⬇️ Baixar APK Android TV</a>
+      </article>
+
+      <article class="tv-card">
+        <h3>📺 Samsung TV (Tizen)</h3>
+        <span class="pill pill-warn" style="align-self:flex-start;">Controle Remoto • 16:9</span>
+        <p>
+          Aplicativo pronto para Smart TVs Samsung Tizen em tela cheia 1080p com controle remoto e conexão automática por sala online grátis ou rede local.
+        </p>
+        <a href="/downloads/RabiscaAi-SamsungTV.wgt" class="btn btn-ghost" style="text-decoration:none;">📦 Baixar Pacote .wgt</a>
+      </article>
+
+      <article class="tv-card">
+        <h3>🟣 Roku TV</h3>
+        <span class="pill" style="align-self:flex-start;">Canal BrightScript Nativo</span>
+        <p>
+          Canal nativo para Roku TV com QR Code na tela, lousa ao vivo em tempo real e navegação completa pelo controle da Roku.
+        </p>
+        <a href="/downloads/RabiscaAi-RokuTV.zip" class="btn btn-ghost" style="text-decoration:none;">📦 Baixar Canal .zip</a>
+      </article>
+    </section>
+
+    <section class="roadmap-card">
+      <div>
+        <strong style="font-size:1.12rem; color:#92400E;">🚀 Próximos lançamentos na Games Países TV</strong>
+        <p style="margin:6px 0 0; color:#78350F; font-weight:600;">
+          O <strong>Rabisca Aí!</strong> abre as portas do nosso catálogo para Smart TVs. Mais jogos em família para jogar com o celular na TV estão chegando em breve!
+        </p>
+      </div>
+      <span class="pill pill-warn">1º Jogo Disponível · Em Expansão</span>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('btnOpenNewTvRoom').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/room', { method: 'POST' });
+        const data = await res.json();
+        if (data && data.code) {
+          window.location.href = '/tv?sala=' + encodeURIComponent(data.code) + '&tv=1';
+          return;
+        }
+      } catch {}
+      window.location.href = '/tv?tv=1';
+    });
+
+    document.getElementById('joinRoomForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = (document.getElementById('joinRoomCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!code) return;
+      window.location.href = '/desenhar?sala=' + encodeURIComponent(code);
+    });
+  </script>
+</body>
+</html>

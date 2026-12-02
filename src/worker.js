@@ -1,0 +1,407 @@
+import { GameEngine } from './game-engine.js';
+import { dispatchRabiscaMessage } from './rabisca-dispatch.js';
+import { renderQRSVG, renderQRPNG } from './qrcode.js';
+
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function randomRoomCode() {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  let code = '';
+  for (let i = 0; i < 4; i++) {
+    code += ROOM_ALPHABET[bytes[i] % ROOM_ALPHABET.length];
+  }
+  return code;
+}
+
+function corsHeaders(extra = {}) {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Cache-Control': 'no-store',
+    ...extra,
+  };
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: corsHeaders({ 'Content-Type': 'application/json; charset=utf-8' }),
+  });
+}
+
+function sanitizeRoomCode(raw) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return code || 'SALA1';
+}
+
+function exportEngineSnapshot(engine, strokeVersion) {
+  return {
+    strokeVersion,
+    players: engine.players,
+    _nextPlayerSeq: engine._nextPlayerSeq,
+    teamMode: engine.teamMode,
+    teamNames: engine.teamNames,
+    teamByPlayer: engine.teamByPlayer,
+    customWords: engine.customWords,
+    phase: engine.phase,
+    turnIndex: engine.turnIndex,
+    currentRoundNumber: engine.currentRoundNumber,
+    totalTurnsPlayed: engine.totalTurnsPlayed,
+    currentDifficulty: engine.currentDifficulty,
+    currentWord: engine.currentWord,
+    wordSwapUsed: engine.wordSwapUsed,
+    roundStartedAt: engine.roundStartedAt,
+    roundEndsAt: engine.roundEndsAt,
+    pausedRemainingMs: engine.pausedRemainingMs,
+    strokes: engine.strokes,
+    lastResult: engine.lastResult,
+    history: engine.history,
+    settings: engine.settings,
+    usedWords: {
+      facil: Array.from(engine.usedWords.facil || []),
+      medio: Array.from(engine.usedWords.medio || []),
+      dificil: Array.from(engine.usedWords.dificil || []),
+    },
+  };
+}
+
+function importEngineSnapshot(engine, snap) {
+  if (!snap || typeof snap !== 'object') return 1;
+  engine.players = Array.isArray(snap.players) ? snap.players : engine.players;
+  engine._nextPlayerSeq = snap._nextPlayerSeq || engine._nextPlayerSeq;
+  engine.teamMode = snap.teamMode || 'individual';
+  engine.teamNames = Array.isArray(snap.teamNames) ? snap.teamNames : engine.teamNames;
+  engine.teamByPlayer = snap.teamByPlayer || {};
+  engine.customWords = snap.customWords || engine.customWords;
+  engine.phase = snap.phase || 'lobby';
+  engine.turnIndex = snap.turnIndex || 0;
+  engine.currentRoundNumber = snap.currentRoundNumber || 1;
+  engine.totalTurnsPlayed = snap.totalTurnsPlayed || 0;
+  engine.currentDifficulty = snap.currentDifficulty || null;
+  engine.currentWord = snap.currentWord || null;
+  engine.wordSwapUsed = Boolean(snap.wordSwapUsed);
+  engine.roundStartedAt = snap.roundStartedAt || null;
+  engine.roundEndsAt = snap.roundEndsAt || null;
+  engine.pausedRemainingMs = snap.pausedRemainingMs || null;
+  engine.strokes = Array.isArray(snap.strokes) ? snap.strokes : [];
+  engine.lastResult = snap.lastResult || null;
+  engine.history = Array.isArray(snap.history) ? snap.history : [];
+  engine.settings = { ...engine.settings, ...(snap.settings || {}) };
+  if (snap.usedWords) {
+    engine.usedWords = {
+      facil: new Set(snap.usedWords.facil || []),
+      medio: new Set(snap.usedWords.medio || []),
+      dificil: new Set(snap.usedWords.dificil || []),
+    };
+  }
+  return Number(snap.strokeVersion) || 1;
+}
+
+/**
+ * Durable Object por sala (Hibernation WebSocket + API HTTP JSON para Roku TV).
+ * Compativel com o plano gratuito da Cloudflare (SQLite-backed DO, R$ 0).
+ */
+export class RabiscaRoom {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.strokeVersion = 1;
+    this.lastHttpTvPoll = 0;
+    this.readyPromise = null;
+    this.engine = new GameEngine({
+      onChange: () => {
+        this._broadcastState();
+      },
+    });
+  }
+
+  async _ensureLoaded() {
+    if (!this.readyPromise) {
+      this.readyPromise = (async () => {
+        const snap = await this.ctx.storage.get('snapshot');
+        if (snap) {
+          this.strokeVersion = importEngineSnapshot(this.engine, snap);
+        }
+        this._checkTimerExpired();
+      })();
+    }
+    await this.readyPromise;
+  }
+
+  _checkTimerExpired() {
+    if (this.engine.phase === 'drawing' && this.engine.roundEndsAt && Date.now() >= this.engine.roundEndsAt) {
+      this.engine.handleTimeUp();
+      return true;
+    }
+    return false;
+  }
+
+  async _persist(scheduleAlarm = true) {
+    await this.ctx.storage.put('snapshot', exportEngineSnapshot(this.engine, this.strokeVersion));
+    if (scheduleAlarm && this.engine.phase === 'drawing' && this.engine.roundEndsAt) {
+      await this.ctx.storage.setAlarm(this.engine.roundEndsAt);
+    }
+  }
+
+  _getCounts() {
+    let connectedDrawers = 0;
+    let connectedTVs = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = ws.deserializeAttachment ? ws.deserializeAttachment() : {};
+      if (att && att.role === 'drawer') connectedDrawers++;
+      else connectedTVs++;
+    }
+    if (connectedTVs === 0 && Date.now() - this.lastHttpTvPoll < 10000) {
+      connectedTVs = 1;
+    }
+    return { connectedDrawers, connectedTVs };
+  }
+
+  _broadcastRaw(payload, excludeWs = null) {
+    const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === excludeWs) continue;
+      try {
+        ws.send(text);
+      } catch {
+        // Conexao encerrada sera limpa pelo runtime
+      }
+    }
+  }
+
+  _broadcastState() {
+    const counts = this._getCounts();
+    const tvMsg = JSON.stringify({ type: 'state', state: this.engine.getStateForRole('tv', counts) });
+    const drawerMsg = JSON.stringify({ type: 'state', state: this.engine.getStateForRole('drawer', counts) });
+    for (const ws of this.ctx.getWebSockets()) {
+      const att = ws.deserializeAttachment ? ws.deserializeAttachment() : {};
+      try {
+        ws.send(att && att.role === 'drawer' ? drawerMsg : tvMsg);
+      } catch {
+        // Ignora socket fechado
+      }
+    }
+  }
+
+  async alarm() {
+    await this._ensureLoaded();
+    if (this._checkTimerExpired()) {
+      this._broadcastState();
+      await this._persist(false);
+    }
+  }
+
+  async fetch(request) {
+    await this._ensureLoaded();
+    const url = new URL(request.url);
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    if (url.pathname.endsWith('/ws')) {
+      const upgradeHeader = request.headers.get('Upgrade') || '';
+      if (upgradeHeader.toLowerCase() !== 'websocket') {
+        return new Response('Expected WebSocket', { status: 426 });
+      }
+      const role = url.searchParams.get('role') === 'drawer' ? 'drawer' : 'tv';
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server, [role]);
+      if (server.serializeAttachment) {
+        server.serializeAttachment({ role });
+      }
+
+      if (this._checkTimerExpired()) {
+        await this._persist(false);
+      }
+
+      const counts = this._getCounts();
+      server.send(
+        JSON.stringify({
+          type: 'sync',
+          state: this.engine.getStateForRole(role, counts),
+          strokes: this.engine.strokes,
+        })
+      );
+      this._broadcastState();
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
+    if (url.pathname.endsWith('/state') && request.method === 'GET') {
+      this.lastHttpTvPoll = Date.now();
+      if (this._checkTimerExpired()) {
+        await this._persist(false);
+      }
+      const since = Number(url.searchParams.get('sinceVersion'));
+      const unchangedStrokes = Number.isFinite(since) && since === this.strokeVersion;
+      const counts = this._getCounts();
+      return jsonResponse({
+        serverNow: Date.now(),
+        strokeVersion: this.strokeVersion,
+        unchangedStrokes,
+        state: this.engine.getStateForRole('tv', counts),
+        strokes: unchangedStrokes ? null : this.engine.strokes,
+      });
+    }
+
+    if (url.pathname.endsWith('/action') && request.method === 'POST') {
+      let msg;
+      try {
+        msg = await request.json();
+      } catch {
+        return jsonResponse({ ok: false, error: 'JSON invalido.' }, 400);
+      }
+      const result = dispatchRabiscaMessage(this.engine, msg, {
+        onStrokeBump: () => {
+          this.strokeVersion++;
+        },
+        onBroadcast: (payload) => this._broadcastRaw(payload),
+      });
+      await this._persist(true);
+      if (!result.ok) {
+        return jsonResponse({ ok: false, error: result.error }, 400);
+      }
+      return jsonResponse({
+        ok: true,
+        strokeVersion: this.strokeVersion,
+        state: this.engine.getStateForRole('tv', this._getCounts()),
+      });
+    }
+
+    return jsonResponse({ ok: false, error: 'Rota de sala indisponivel.' }, 404);
+  }
+
+  async webSocketMessage(ws, raw) {
+    await this._ensureLoaded();
+    let msg;
+    try {
+      msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
+    } catch {
+      return;
+    }
+
+    let shouldPersist = true;
+    dispatchRabiscaMessage(this.engine, msg, {
+      excludeSender: null,
+      onStrokeBump: () => {
+        this.strokeVersion++;
+      },
+      onError: (message) => {
+        try {
+          ws.send(JSON.stringify({ type: 'error', message }));
+        } catch {
+          // Ignora socket fechado
+        }
+      },
+      onBroadcast: (payload) => {
+        const sender = msg.type === 'stroke_start' || msg.type === 'stroke_points' ? ws : null;
+        this._broadcastRaw(payload, sender);
+      },
+    });
+
+    if (msg.type === 'stroke_points' && this.engine.strokes.length > 0) {
+      shouldPersist = true;
+    }
+    if (shouldPersist) {
+      await this._persist(msg.type !== 'stroke_points');
+    }
+  }
+
+  async webSocketClose() {
+    await this._ensureLoaded();
+    this._broadcastState();
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    // 1. Cria nova sala para TV (Samsung Tizen / Roku TV / Navegador)
+    if (pathname === '/api/room' && request.method === 'POST') {
+      const code = randomRoomCode();
+      const origin = url.origin;
+      const wsOrigin = origin.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
+      const drawerUrl = `${origin}/desenhar?sala=${code}`;
+      const tvUrl = `${origin}/tv?sala=${code}&tv=1`;
+      return jsonResponse({
+        ok: true,
+        code,
+        tvUrl,
+        drawerUrl,
+        wsTvUrl: `${wsOrigin}/ws?room=${code}&role=tv`,
+        wsDrawerUrl: `${wsOrigin}/ws?room=${code}&role=drawer`,
+        stateUrl: `${origin}/api/room/${code}/state`,
+        actionUrl: `${origin}/api/room/${code}/action`,
+        qrSvgUrl: `${origin}/api/qr.svg?url=${encodeURIComponent(drawerUrl)}`,
+        qrPngUrl: `${origin}/api/qr.png?url=${encodeURIComponent(drawerUrl)}`,
+      });
+    }
+
+    // 2. Informacoes da sala atual (chamado por /tv)
+    if (pathname === '/api/info') {
+      const room = url.searchParams.get('room') ? sanitizeRoomCode(url.searchParams.get('room')) : '';
+      const drawerUrl = room ? `${url.origin}/desenhar?sala=${room}` : `${url.origin}/desenhar`;
+      const tvUrl = room ? `${url.origin}/tv?sala=${room}&tv=1` : `${url.origin}/tv?tv=1`;
+      return jsonResponse({
+        port: Number(url.port) || (url.protocol === 'https:' ? 443 : 80),
+        primaryIp: url.hostname,
+        roomCode: room,
+        tvUrl,
+        drawerUrl,
+      });
+    }
+
+    // 3. QR Code SVG ou PNG (PNG e essencial para Roku TV <Poster>)
+    if (pathname === '/api/qr.svg') {
+      const target = url.searchParams.get('url') || `${url.origin}/desenhar`;
+      const svg = renderQRSVG(target, { quietZone: 3, darkColor: '#161B2E', lightColor: '#FFFFFF' });
+      return new Response(svg, { status: 200, headers: corsHeaders({ 'Content-Type': 'image/svg+xml; charset=utf-8' }) });
+    }
+
+    if (pathname === '/api/qr.png') {
+      const target = url.searchParams.get('url') || `${url.origin}/desenhar`;
+      const scale = Number(url.searchParams.get('scale')) || 8;
+      const png = renderQRPNG(target, { quietZone: 3, scale, darkColor: '#161B2E', lightColor: '#FFFFFF' });
+      return new Response(png, { status: 200, headers: corsHeaders({ 'Content-Type': 'image/png' }) });
+    }
+
+    // 4. WebSocket ou HTTP API por sala -> Durable Object
+    if (pathname === '/ws') {
+      const code = sanitizeRoomCode(url.searchParams.get('room') || url.searchParams.get('sala'));
+      const id = env.RABISCA_ROOM.idFromName(code);
+      return env.RABISCA_ROOM.get(id).fetch(request);
+    }
+
+    const roomMatch = pathname.match(/^\/api\/room\/([A-Za-z0-9_-]{2,12})\/(state|action)$/);
+    if (roomMatch) {
+      const code = sanitizeRoomCode(roomMatch[1]);
+      const id = env.RABISCA_ROOM.idFromName(code);
+      return env.RABISCA_ROOM.get(id).fetch(request);
+    }
+
+    // 5. Arquivos estaticos (/ -> site de divulgacao landing.html, /tv -> jogo na TV, /desenhar -> celular)
+    if (env.ASSETS) {
+      const mapped =
+        pathname === '/'
+          ? '/landing.html'
+          : pathname === '/tv' || pathname === '/rabisca'
+            ? '/index.html'
+            : pathname === '/desenhar' || pathname === '/desenho' || pathname === '/celular'
+              ? '/desenhar.html'
+              : pathname;
+      const assetReq = new Request(new URL(mapped + url.search, url.origin), request);
+      return env.ASSETS.fetch(assetReq);
+    }
+
+    return new Response('Rabisca Ai! Cloud Relay ativo.', { status: 200 });
+  },
+};

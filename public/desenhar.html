@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Games Países Local · Rabisca Aí! — Tela de Desenho</title>
+  <link rel="stylesheet" href="/shared/styles.css" />
+</head>
+<body class="drawer-body">
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Barra compacta de tela cheia / tela ativa (nas telas intermediarias) -->
+  <header id="drawerUtilityBar" class="drawer-utility-bar hidden">
+    <button id="btnKeepAwakeDrawerBar" class="btn btn-ghost btn-compact" type="button" title="Manter tela sempre ativa durante o jogo" aria-pressed="true">
+      ☀️ Tela ativa
+    </button>
+    <button id="btnFullscreenDrawerBar" class="btn btn-ghost btn-compact" type="button" title="Tela Cheia" aria-pressed="false">
+      ⛶ Tela Cheia
+    </button>
+  </header>
+
+  <!-- =======================================================
+       LOBBY NO CELULAR
+       ======================================================= -->
+  <main id="drawerLobby" class="drawer-screen">
+    <div class="drawer-center">
+      <span class="drawer-family-tag">🎮 Games Países Local · Desenho e Adivinhação</span>
+      <div class="brand-logo" style="width:72px; height:72px; font-size:2.4rem;">✏️</div>
+      <h1 style="margin:0; font-size:1.8rem;">Celular de Desenho</h1>
+      <span id="drawerWsBadge" class="pill pill-warn">Conectando ao tablet...</span>
+      <p style="margin:0; color:var(--ink-muted); font-weight:600; max-width:360px;">
+        Configure os jogadores na tela do tablet ou comece a partida por aqui mesmo!
+      </p>
+      <div id="drawerLobbyPlayers" class="word-tags" style="justify-content:center;"></div>
+      <button id="btnDrawerStart" class="btn btn-emerald btn-xl" style="width:100%; max-width:340px;">
+        🚀 Começar Partida!
+      </button>
+      <button id="btnFullscreenDrawerLobby" class="btn btn-ghost" type="button" style="width:100%; max-width:340px;" aria-pressed="false">
+        ⛶ Tela Cheia
+      </button>
+      <a href="/" class="drawer-home-link">← Voltar aos 12 jogos</a>
+    </div>
+  </main>
+
+  <!-- =======================================================
+       PASSAR O CELULAR + ESCOLHER DIFICULDADE (PRIVADO!)
+       ======================================================= -->
+  <section id="drawerChoose" class="drawer-screen hidden">
+    <div class="drawer-center">
+      <span class="pill pill-warn">🤫 Não mostre a tela para ninguém!</span>
+      <div id="chooseAvatar" class="big-avatar-circle" style="background:#4F46E5;">🦊</div>
+      <div>
+        <div style="font-size:0.9rem; font-weight:800; color:var(--ink-muted); text-transform:uppercase;">
+          Passe o celular para
+        </div>
+        <h2 id="choosePlayerName" style="margin:4px 0 0; font-size:2rem; font-weight:900;">Jogador</h2>
+      </div>
+
+      <p style="margin:0; color:var(--ink-muted); font-weight:700;">
+        Escolha a dificuldade da sua palavra:
+      </p>
+
+      <div class="diff-grid">
+        <button class="diff-btn facil" data-diff="facil">
+          <span>🟢 Fácil</span>
+          <span class="diff-pts">100 pts + tempo</span>
+        </button>
+        <button class="diff-btn medio" data-diff="medio">
+          <span>🟡 Médio</span>
+          <span class="diff-pts">200 pts + tempo</span>
+        </button>
+        <button class="diff-btn dificil" data-diff="dificil">
+          <span>🔴 Difícil</span>
+          <span class="diff-pts">300 pts + tempo</span>
+        </button>
+        <button class="diff-btn aleatorio" data-diff="aleatorio">
+          <span>🎲 Surpresa (Aleatório)</span>
+          <span class="diff-pts">Sorteia o nível</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================
+       REVELAR PALAVRA SECRETA (ANTES DE INICIAR O RELOGIO)
+       ======================================================= -->
+  <section id="drawerPreview" class="drawer-screen hidden">
+    <div class="drawer-center">
+      <span id="previewDiffPill" class="pill">🟡 Médio • 200 pts + tempo</span>
+      <p style="margin:0; color:var(--ink-muted); font-weight:700;">
+        Sua palavra secreta para desenhar:
+      </p>
+      <div id="previewSecretWord" class="revealed-word" style="font-size:2.1rem; padding:16px 26px;">
+        PALAVRA
+      </div>
+      <p style="margin:0; color:var(--ink-muted); font-size:0.92rem; font-weight:600; max-width:340px;">
+        O relógio só começa quando você tocar no botão verde abaixo!
+      </p>
+
+      <button id="btnBeginDrawing" class="btn btn-emerald btn-xl" style="width:100%; max-width:360px;">
+        ✏️ Começar a Desenhar!
+      </button>
+
+      <button id="btnSwapWord" class="btn btn-ghost" style="width:100%; max-width:360px;">
+        🔄 Trocar palavra (1x por rodada)
+      </button>
+    </div>
+  </section>
+
+  <!-- =======================================================
+       AREA DE DESENHO EM TEMPO REAL
+       ======================================================= -->
+  <section id="drawWorkspace" class="draw-workspace hidden">
+    <header class="draw-header">
+      <button id="btnToggleWord" class="secret-word-pill" type="button" title="Toque para esconder/mostrar palavra">
+        <span id="wordEyeIcon">👁️</span>
+        <span id="activeSecretWord" class="secret-word-text">PALAVRA</span>
+      </button>
+
+      <div class="draw-header-right">
+        <span id="drawDiffDot" style="font-size:1.1rem;">🟡</span>
+        <span id="drawTimer" class="timer-number" style="font-size:1.2rem; min-width:52px;">01:30</span>
+        <button id="btnKeepAwakeDraw" class="tool-chip" type="button" title="Manter tela sempre ativa durante o jogo" aria-label="Manter tela ativa" aria-pressed="true">☀️</button>
+        <button id="btnFullscreenDraw" class="tool-chip" type="button" title="Tela Cheia" aria-label="Tela Cheia" aria-pressed="false">⛶</button>
+      </div>
+    </header>
+
+    <div class="draw-canvas-wrap">
+      <div class="canvas-frame">
+        <canvas id="drawerCanvas"></canvas>
+      </div>
+    </div>
+
+    <footer class="draw-dock">
+      <div class="tools-row">
+        <div id="colorSwatches" class="swatches"></div>
+
+        <div class="brush-tools">
+          <button class="tool-chip" data-size="4" title="Traço fino">
+            <span class="size-dot" style="width:6px; height:6px;"></span>
+          </button>
+          <button class="tool-chip active" data-size="9" title="Traço médio">
+            <span class="size-dot" style="width:10px; height:10px;"></span>
+          </button>
+          <button class="tool-chip" data-size="18" title="Traço grosso">
+            <span class="size-dot" style="width:15px; height:15px;"></span>
+          </button>
+          <button id="btnEraser" class="tool-chip" title="Borracha">🧽</button>
+          <button id="btnUndo" class="tool-chip" title="Desfazer">↩️</button>
+          <button id="btnClear" class="tool-chip" title="Limpar tudo">🗑️</button>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="btnGuessed" class="btn btn-emerald btn-lg">
+          🎉 ADIVINHOU!
+        </button>
+        <button id="btnSkip" class="btn btn-ghost" title="Pular / Ninguém acertou">
+          ⏭️ Pular
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =======================================================
+       RESULTADO E REVEZAMENTO (PASSAR CELULAR)
+       ======================================================= -->
+  <section id="drawerResult" class="drawer-screen hidden">
+    <div class="drawer-center">
+      <h2 id="drawerResultTitle" style="margin:0; font-size:1.7rem;">🎉 Acertou!</h2>
+      <div id="drawerResultWord" class="revealed-word">PALAVRA</div>
+      <div id="drawerResultScore" style="font-weight:800; color:var(--ink-muted); font-size:1rem;"></div>
+
+      <div class="card" style="width:100%; background:#FEF3C7; border-color:#F59E0B;">
+        <div style="font-size:0.85rem; font-weight:800; color:#92400E; text-transform:uppercase;">
+          📲 Agora passe o celular para:
+        </div>
+        <div id="drawerNextName" style="font-size:1.8rem; font-weight:900; margin-top:6px;">
+          🐼 Próximo
+        </div>
+      </div>
+
+      <button id="btnNextTurnDrawer" class="btn btn-primary btn-xl" style="width:100%; max-width:360px;">
+        Continuar para a próxima vez →
+      </button>
+    </div>
+  </section>
+
+  <!-- =======================================================
+       FIM DE JOGO NO CELULAR
+       ======================================================= -->
+  <section id="drawerFinished" class="drawer-screen hidden">
+    <div class="drawer-center">
+      <div style="font-size:3.5rem;">🏆</div>
+      <h1 style="margin:0; font-size:1.9rem;">Fim de Jogo!</h1>
+      <p id="drawerWinnerText" style="margin:0; font-weight:800; font-size:1.15rem; color:var(--primary-dark);"></p>
+      <div id="drawerFinalList" class="rank-list" style="width:100%;"></div>
+      <button id="btnDrawerPlayAgain" class="btn btn-emerald btn-xl" style="width:100%; max-width:360px;">
+        🔄 Jogar Novamente
+      </button>
+      <a href="/" class="drawer-home-link">← Voltar aos 12 jogos</a>
+    </div>
+  </section>
+
+  <!-- =======================================================
+       MODAL: ESCOLHER QUEM ADIVINHOU!
+       ======================================================= -->
+  <div id="guesserModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2>🎉 Quem adivinhou?</h2>
+        <span id="pausedTimeBadge" class="pill pill-live">⏸️ 00:00</span>
+      </div>
+      <p style="margin:0 0 8px; color:var(--ink-muted); font-weight:600; font-size:0.95rem;">
+        O relógio foi pausado! Toque em quem acertou o desenho para somar a pontuação:
+      </p>
+      <div id="guesserList" class="guesser-grid"></div>
+      <button id="btnCancelGuessed" class="btn btn-ghost" style="width:100%;">
+        ← Cancelar e voltar ao desenho
+      </button>
+    </div>
+  </div>
+
+  <script src="/shared/ws-client.js"></script>
+  <script src="/shared/canvas-engine.js"></script>
+  <script src="/shared/screen-controls.js"></script>
+  <script src="/drawer.js"></script>
+</body>
+</html>

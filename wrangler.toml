@@ -1,0 +1,16 @@
+name = "jogos-tv"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[durable_objects.bindings]]
+name = "RABISCA_ROOM"
+class_name = "RabiscaRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RabiscaRoom"]
