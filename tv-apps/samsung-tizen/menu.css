@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { margin: 0; background: #10192f; color: #f6f8ff; font-family: Arial, sans-serif; }
+.games-wrap { max-width: 1430px; padding: 7vh 5vw; margin: 0 auto; }
+.games-header { display: flex; align-items: center; margin-bottom: 36px; }
+.games-header img { border-radius: 14px; margin-right: 22px; }
+.games-header h1 { font-size: 3rem; margin: 0 0 7px; }
+.games-header p { font-size: 1.15rem; color: #d7e1f5; margin: 0; }
+.games-grid { display: flex; }
+.game-card { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; min-height: 250px; text-decoration: none; color: #fff; background: #25355b; border: 2px solid #91a8ce; border-radius: 20px; padding: 23px; }
+.game-card + .game-card { margin-left: 24px; }
+.geo-card { background: #1c3c46; border-color: #82c7be; }
+.game-card:focus { outline: 5px solid #ffd46c; outline-offset: 5px; }
+.game-card h2 { margin: 0 0 8px; font-size: 1.95rem; }
+.game-card p { color: #f0f4ff; font-size: 1.13rem; line-height: 1.35; margin: 0 0 8px; }
+.game-card img, .game-symbol { width: 92px; height: 92px; margin: 0 18px 0 0; border-radius: 16px; flex-shrink: 0; }
+.game-symbol { background: #112b35; font-size: 3rem; line-height: 92px; text-align: center; }
+.game-info { flex: 1 1 160px; }
+.difficulty { color: #c8dcfb; font-size: 1rem; }
+.geo-card .difficulty { color: #b8efe6; }
+.device-count { min-width: 0; background: #101e35; border-radius: 99px; padding: 8px 13px; font-weight: 700; margin-top: 22px; font-size: 1rem; }
+@media (max-width: 720px) {
+  .games-wrap { padding: 22px; }
+  .games-header h1 { font-size: 2.1rem; }
+  .games-grid { display: block; }
+  .game-card { min-height: 0; }
+  .game-card + .game-card { margin: 18px 0 0; }
+}

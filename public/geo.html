@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geo Quiz · Países Games TV</title>
+  <link rel="stylesheet" href="geo.css">
+</head>
+<body>
+  <main class="geo-wrap">
+    <header class="geo-header">
+      <h1>Geo Quiz</h1>
+      <a id="geoBack" class="geo-link" href="index.html">← Voltar aos jogos</a>
+    </header>
+    <p id="netStatus" role="status"></p>
+    <button id="retry" type="button" hidden>Tentar novamente</button>
+
+    <form id="roomForm" class="panel form-panel" hidden>
+      <label for="roomInput">Digite o código da sala na TV</label>
+      <input id="roomInput" maxlength="4" required placeholder="ABCD" autocomplete="off" autocapitalize="characters">
+      <button type="submit">Abrir sala</button>
+    </form>
+
+    <form id="joinForm" class="panel form-panel" hidden>
+      <label for="playerName">Seu nome</label>
+      <input id="playerName" maxlength="22" required autocomplete="nickname" placeholder="Como a TV deve chamar você?">
+      <button type="submit">Entrar na partida</button>
+    </form>
+
+    <section id="lobby" class="lobby-grid" aria-label="Sala de espera" hidden>
+      <article id="geoTvInvite" class="panel invite" hidden>
+        <h2>Escaneie com seu celular</h2>
+        <img id="geoQr" width="250" height="250" alt="QR Code para entrar no Geo Quiz">
+        <strong id="geoCode" class="room-code"></strong>
+        <p>Cada jogador usa um celular.</p>
+      </article>
+      <article class="panel">
+        <h2 id="lobbyTitle">Esperando jogadores</h2>
+        <p id="lobbyDescription"></p>
+        <ul id="geoPlayers" class="geo-ranking"></ul>
+        <form id="startForm" class="form-panel" hidden>
+          <label for="geoLevel">Dificuldade</label>
+          <select id="geoLevel">
+            <option value="facil">Fácil · 30 s · 3 alternativas</option>
+            <option value="medio">Médio · 22 s · 4 alternativas</option>
+            <option value="dificil">Difícil · 15 s · 4 alternativas</option>
+          </select>
+          <label for="geoCount">Número de perguntas</label>
+          <select id="geoCount"><option>4</option><option>6</option><option selected>8</option></select>
+          <button id="geoStart" type="submit" disabled>Começar partida</button>
+        </form>
+      </article>
+    </section>
+
+    <section id="question" class="panel question-panel" hidden>
+      <div class="question-meta">
+        <strong id="geoRound"></strong>
+        <strong id="geoClock"></strong>
+      </div>
+      <h2 id="geoQuestionText"></h2>
+      <img id="geoClue" class="geo-clue" alt="Imagem do desafio de geografia" hidden>
+      <div id="geoOptions" class="geo-options"></div>
+      <p id="geoAnswerStatus" role="status"></p>
+      <div id="geoResult" hidden>
+        <h3 id="geoCorrect"></h3>
+        <h3>Placar acumulado</h3>
+        <ol id="roundRank" class="geo-ranking"></ol>
+        <button id="geoNext" type="button" hidden>Próxima pergunta</button>
+      </div>
+    </section>
+
+    <section id="finished" class="panel final-panel" hidden>
+      <h2>Fim de jogo</h2>
+      <p id="geoWinner"></p>
+      <ol id="finalRank" class="geo-ranking"></ol>
+      <a id="geoPlayAgain" class="geo-link" href="geo.html?tv=1" hidden>Nova sala</a>
+    </section>
+  </main>
+  <script src="geo.js"></script>
+</body>
+</html>

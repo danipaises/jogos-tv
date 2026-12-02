@@ -108,3 +108,5 @@ body.tv-body {
 .tv-body .podium-col { min-width: 0; overflow-wrap: anywhere; }
 .tv-body .rank-item { font-size: 1.1rem; }
 .tv-body .rank-score { color: inherit; }
+
+#tvGamesMenu { position: absolute; top: 8px; left: 8px; }
