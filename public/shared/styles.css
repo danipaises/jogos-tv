@@ -42,7 +42,8 @@ select {
   font-family: inherit;
 }
 
-.hidden {
+.hidden,
+.samsung-only {
   display: none !important;
 }
 
@@ -1343,6 +1344,7 @@ select {
   color: var(--ink);
 }
 .phone-tv-mode .phone-tv-lobby .qr-frame { width: 48vh; height: 48vh; max-width: 70vw; max-height: 70vw; margin: 0 0 18px; }
+.phone-tv-details { text-align: center; }
 .phone-tv-lobby p { font-size: 1.2rem; margin: 16px 0; }
 #phoneTvModeSwitch { position: absolute; top: 8px; right: 8px; }
 .phone-host-form { width: 100%; max-width: 420px; text-align: left; }

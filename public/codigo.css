@@ -19,3 +19,8 @@
 .code-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 #codigoDraft .code-symbol { min-width: 44px; }
 .mission-panel #codigoDraftLabel { font-weight: bold; }
+
+.geo-tv .mission-center h2 { font-size: 5.4vh; }
+.geo-tv .mission-center p { font-size: 3vh; }
+.geo-tv .code-symbol { min-width: 12vw; font-size: 2.8vh; margin: .5vh .5vw; }
+.geo-tv .code-symbol-icon { font-size: 7.4vh; }

@@ -252,7 +252,7 @@
     state = null;
     bankKey = '';
     el('codigoRoom').textContent = room;
-    el('codigoQr').src = qrUrl || base + '/api/qr.png?url=' + encodeURIComponent(base + '/codigo.html?s=' + room);
+    window.PaisesInvite.set(el('codigoQr'), el('codigoJoinHelp'), base + '/codigo.html', base + '/codigo.html?s=' + room, qrUrl);
     try { sessionStorage.setItem('pgt-codigo-tv', room); } catch (error) {}
     try { history.replaceState(null, '', '?tv=1&s=' + room); } catch (error) {}
     status.textContent = '';

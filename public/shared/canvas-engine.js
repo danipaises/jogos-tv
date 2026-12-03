@@ -26,8 +26,12 @@
       this._rafScheduled = false;
 
       this._resize();
-      this._resizeObserver = new ResizeObserver(() => this._resize());
-      this._resizeObserver.observe(this.canvas.parentElement || this.canvas);
+      if (typeof ResizeObserver === 'function') {
+        this._resizeObserver = new ResizeObserver(() => this._resize());
+        this._resizeObserver.observe(this.canvas.parentElement || this.canvas);
+      } else {
+        window.addEventListener('resize', () => this._resize());
+      }
 
       if (this.interactive) {
         this._bindPointerEvents();

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Countryballs World Kart · Países Games TV</title>
+  <link rel="stylesheet" href="kart.css">
+  <link rel="stylesheet" href="room-tv.css">
+</head>
+<body>
+  <main>
+    <canvas id="circuit" width="960" height="540" aria-label="Circuito do Countryballs World Kart"></canvas>
+    <section id="kartMenu" class="overlay">
+      <div class="sheet">
+        <a href="index.html?jogo=kart" class="back">← Jogos</a>
+        <h1>Countryballs<br>World Kart</h1>
+        <form id="kartSetup">
+          <label>Piloto<select id="pilot"></select></label>
+          <label>Modo<select id="format"><option value="quick">Corrida rápida</option><option value="cup">Copa Mundial</option><option value="time">Contra o tempo</option></select></label>
+          <label>Pista<select id="course"></select></label>
+          <label>Dificuldade<select id="difficulty"><option value="easy">Fácil</option><option value="normal" selected>Médio</option><option value="hard">Difícil</option></select></label>
+          <label>Voltas<select id="laps"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+          <button class="primary">Largar</button>
+        </form>
+        <p>Use ↑/↓ para navegar, ←/→ para escolher e OK para largar.</p>
+      </div>
+      <div class="course-preview"><strong id="courseTitle"></strong><span id="courseInfo"></span></div>
+    </section>
+    <section id="kartHUD" hidden aria-label="Informações da corrida">
+      <div class="hud-row"><strong id="position"></strong><strong id="lap"></strong><strong id="clock"></strong><strong id="item"></strong></div>
+      <p>← → Dirigir · ↓ Frear · OK Usar item · Drift · Voltar Pausar</p>
+    </section>
+    <section id="kartDialog" class="overlay" hidden>
+      <div class="sheet dialog" role="region" aria-label="Corrida">
+        <h2 id="kartTitle"></h2><p id="kartMessage"></p>
+        <ol id="kartRanking" hidden></ol>
+        <button class="primary" id="kartContinue"></button>
+        <button id="kartReset">Configurar corrida</button>
+        <a href="index.html?jogo=kart" class="back">← Jogos</a>
+      </div>
+    </section>
+    <p id="countdown" aria-hidden="true"></p>
+  </main>
+  <script src="arcade-nav.js"></script>
+  <script src="rabisca-qr.js"></script>
+  <script src="room-tv.js"></script>
+  <script src="kart.js"></script>
+</body>
+</html>

@@ -1,14 +1,16 @@
 (function () {
   'use strict';
   var cards = document.querySelectorAll('.game-card');
-  cards[0].focus();
+  var game = new URLSearchParams(location.search).get('jogo');
+  var returning = game === 'kart' || game === 'fighter' || game === 'memoria' ? document.querySelector('.' + game + '-card') : null;
+  (returning || cards[0]).focus();
   document.addEventListener('keydown', function (event) {
     var key = event.keyCode;
     if (key >= 37 && key <= 40) {
       event.preventDefault();
       var index = Array.prototype.indexOf.call(cards, document.activeElement);
       if (index === -1) { cards[0].focus(); return; }
-      var columns = window.innerWidth <= 720 ? 1 : 2;
+      var columns = window.innerWidth <= 600 ? 1 : window.innerWidth <= 1050 ? 2 : 3;
       var next = index;
       if (key === 37 && index % columns > 0) next--;
       if (key === 39 && index % columns < columns - 1) next++;

@@ -239,7 +239,7 @@
     renderedPhase = '';
     el('geoCode').textContent = code;
     var joinUrl = base + '/geo.html?s=' + code;
-    el('geoQr').src = qrUrl || base + '/api/qr.png?url=' + encodeURIComponent(joinUrl);
+    window.PaisesInvite.set(el('geoQr'), el('geoJoinHelp'), base + '/geo.html', joinUrl, qrUrl);
     try { sessionStorage.setItem('pgt-geo-tv-room', code); } catch (error) {}
     try { window.history.replaceState(null, '', '?tv=1&s=' + code); } catch (error) {}
     status.textContent = '';

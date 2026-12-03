@@ -2,5 +2,11 @@
   "name": "jogos-tv",
   "version": "1.0.0",
   "private": true,
-  "description": "Games Paises TV (Rabisca Ai! + Servidor Cloudflare Workers R$ 0)"
+  "description": "Games Paises TV (Rabisca Ai! + Servidor Cloudflare Workers R$ 0)",
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  },
+  "scripts": {
+    "build:samsung": "sh tv-apps/samsung-tizen/build.sh"
+  }
 }

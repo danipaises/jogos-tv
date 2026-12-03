@@ -1,0 +1,15 @@
+.arcade-pair {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 110;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-gap: 5vw; align-content: center;
+  margin: 0; padding: 5vh 7vw; background: #101a30; color: #f3f6ff; font: 2.8vh Arial, sans-serif;
+}
+.arcade-pair h1 { margin: 0 0 2vh; font-size: 6vh; }
+.arcade-pair p { color: #d3e0f5; margin: 1.8vh 0; line-height: 1.35; }
+.arcade-pair strong { display: inline-block; font-size: 4vh; letter-spacing: .12em; border: 2px solid #eecb78; color: #ffe1a0; border-radius: 10px; padding: .8vh 1.2vw; }
+.arcade-pair img { width: 56vh; height: 56vh; display: block; image-rendering: pixelated; background: #fff; align-self: center; }
+.arcade-pair a, .arcade-pair button {
+  background: #263c5d; color: #f3f6ff; border: 2px solid #86a9d0; border-radius: 10px;
+  display: inline-block; font: bold 2.4vh Arial, sans-serif; padding: 1.4vh 1.2vw; margin: 1vh 1vw 0 0; text-decoration: none;
+}
+.arcade-pair :focus { outline: 4px solid #ffe398; outline-offset: 4px; }
+.arcade-pair [hidden], .arcade-pair[hidden] { display: none !important; }

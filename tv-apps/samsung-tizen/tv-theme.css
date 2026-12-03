@@ -110,3 +110,118 @@ body.tv-body {
 .tv-body .rank-score { color: inherit; }
 
 #tvGamesMenu { position: absolute; top: 8px; left: 8px; }
+
+/* Tamanho proporcional à tela, também no Chromium 69 do Tizen 5.5. */
+html.samsung-rabisca {
+  font-size: 2.15vh;
+}
+
+.samsung-rabisca .samsung-only:not(.hidden) {
+  display: block !important;
+}
+
+.samsung-rabisca .tv-body .tv-lobby {
+  max-width: none;
+  min-height: 100vh;
+  padding: 3vh 3vw;
+}
+
+.samsung-rabisca .tv-brand-header h1 {
+  font-size: 2.1rem;
+}
+
+.samsung-rabisca .tv-body .tv-lobby-grid {
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: stretch;
+}
+
+.samsung-rabisca .qr-card > * + * {
+  margin-top: 1vh;
+}
+
+.samsung-rabisca .tv-body .qr-frame {
+  width: 32vh;
+  height: 32vh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.samsung-rabisca .phone-tv-mode .phone-tv-lobby {
+  flex: 1;
+  position: relative;
+  min-height: 94vh;
+  padding: 11vh 4vw 5vh;
+  display: grid;
+  grid-template-areas: "details qr";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-gap: 5vw;
+  align-content: center;
+}
+
+.samsung-rabisca .phone-tv-lobby .qr-frame {
+  grid-area: qr;
+  align-self: center;
+  width: 56vh;
+  height: 56vh;
+  margin: 0;
+}
+
+.samsung-rabisca .phone-tv-details {
+  grid-area: details;
+  text-align: left;
+  min-width: 0;
+}
+
+.samsung-rabisca .phone-tv-details h1 {
+  margin: 0 0 2.4vh;
+  font-size: 6.5vh;
+  line-height: 1.05;
+}
+
+.samsung-rabisca #phoneTvRoom {
+  padding: 1vh 1.5vw;
+  border-radius: 12px;
+  font-size: 4.2vh;
+}
+
+.samsung-rabisca .phone-tv-details p {
+  margin: 2vh 0 0;
+  font-size: 3.15vh;
+  line-height: 1.35;
+}
+
+.samsung-rabisca #phoneTvJoinHelp {
+  font-size: 2.3vh;
+  color: var(--ink-muted);
+  overflow-wrap: break-word;
+}
+
+.samsung-rabisca #phoneTvModeSwitch,
+.samsung-rabisca #tvGamesMenu {
+  top: 0;
+}
+
+.samsung-rabisca :focus {
+  outline: 3px solid #ffcf70;
+  outline-offset: 3px;
+}
+
+.samsung-rabisca .tv-body .overlay-title,
+.samsung-rabisca .tv-body .revealed-word {
+  font-size: 2rem;
+}
+
+@supports not (width: 1cqw) {
+  .samsung-rabisca .tv-canvas-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.samsung-rabisca #phoneTvRetry:not(.hidden) { display: inline-flex !important; margin-top: 2vh; }

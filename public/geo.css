@@ -154,3 +154,17 @@ button:focus, a:focus, input:focus, select:focus { outline: 4px solid #ffd46c; o
   .geo-tv .lobby-grid,
   .geo-tv .is-result .question-content { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Escala usada também nas TVs com Chromium anterior ao clamp(). */
+.geo-tv .geo-header h1 { font-size: 5vh; }
+.geo-tv .lobby-grid h2 { font-size: 3.6vh; }
+.geo-tv .invite img { width: 43vh; border: 0; border-radius: 0; image-rendering: pixelated; }
+.geo-tv .room-code { font-size: 3.6vh; }
+.geo-tv .invite .manual-join { margin: 0 0 1.2vh; font-size: 2vh; overflow-wrap: break-word; }
+.geo-tv .question-meta { font-size: 3.05vh; }
+.geo-tv #geoQuestionText { font-size: 5.8vh; }
+.geo-tv .geo-option { font-size: 3.7vh; }
+.geo-tv .is-result #geoQuestionText { font-size: 4.3vh; }
+.geo-tv .is-result .geo-option { font-size: 2.7vh; }
+.geo-tv .is-result #geoResult h3 { font-size: 3vh; }
+.geo-tv .final-panel h2 { font-size: 7vh; }

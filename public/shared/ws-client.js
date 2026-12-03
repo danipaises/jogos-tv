@@ -33,6 +33,30 @@
     };
   }
 
+  function requestJSON(url, payload) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(payload ? 'POST' : 'GET', url, true);
+      xhr.timeout = 8000;
+      if (payload) xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = () => {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (xhr.status < 200 || xhr.status >= 300) {
+            reject(new Error(data.error || 'HTTP ' + xhr.status));
+            return;
+          }
+          resolve(data);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      xhr.onerror = () => reject(new Error('Não foi possível acessar o servidor da sala.'));
+      xhr.ontimeout = () => reject(new Error('O servidor da sala demorou para responder.'));
+      xhr.send(payload ? JSON.stringify(payload) : null);
+    });
+  }
+
   class GameWSClient {
     constructor(role, handlers = {}) {
       this.role = role;
@@ -42,7 +66,7 @@
       this.clockOffsetMs = 0;
       this._reconnectDelay = 600;
       this._shouldReconnect = true;
-      this._polling = false;
+      this._polling = null;
       this._pollTimer = null;
       this._actionQueue = Promise.resolve();
       this._target = resolveConnectionTarget(role);
@@ -59,14 +83,23 @@
 
       try {
         this.ws = new WebSocket(this._target.wsUrl);
-      } catch {
+      } catch (error) {
         this._startHttpFallback();
         this._scheduleReconnect();
         return;
       }
 
-      this.ws.addEventListener('open', () => {
-        this._polling = false;
+      const socket = this.ws;
+      const connectTimer = this.role === 'tv' ? setTimeout(() => {
+        if (socket.readyState === WebSocket.CONNECTING) {
+          this._startHttpFallback();
+          socket.close();
+        }
+      }, 2400) : null;
+
+      socket.addEventListener('open', () => {
+        clearTimeout(connectTimer);
+        this._polling = null;
         clearTimeout(this._pollTimer);
         this.connected = true;
         this._reconnectDelay = 600;
@@ -75,11 +108,11 @@
         }
       });
 
-      this.ws.addEventListener('message', (event) => {
+      socket.addEventListener('message', (event) => {
         let msg;
         try {
           msg = JSON.parse(event.data);
-        } catch {
+        } catch (error) {
           return;
         }
         if (msg.state && typeof msg.state.serverNow === 'number') {
@@ -90,7 +123,12 @@
         }
       });
 
-      this.ws.addEventListener('close', () => {
+      socket.addEventListener('close', () => {
+        clearTimeout(connectTimer);
+        if (this._polling) {
+          this._scheduleReconnect();
+          return;
+        }
         this.connected = false;
         this._startHttpFallback();
         if (!this._polling && this.handlers.onConnectionChange) {
@@ -101,7 +139,7 @@
         }
       });
 
-      this.ws.addEventListener('error', () => {
+      socket.addEventListener('error', () => {
         // O evento close cuidara da reconexao
       });
     }
@@ -110,26 +148,30 @@
     // O celular continua usando WebSocket, pois recebe dados privados da rodada.
     _startHttpFallback() {
       if (this._polling || this.role !== 'tv' || !this.roomCode || !this.httpBase) return;
-      this._polling = true;
+      let strokeVersion = -1;
+      const stateUrl = `${this.httpBase}/api/room/${encodeURIComponent(this.roomCode)}/state`;
       const poll = () => {
-        if (!this._polling) return;
-        fetch(`${this.httpBase}/api/room/${encodeURIComponent(this.roomCode)}/state`, { cache: 'no-store' })
-          .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+        if (this._polling !== poll) return;
+        requestJSON(`${stateUrl}?sinceVersion=${strokeVersion}`)
           .then((data) => {
-            if (!this._polling) return;
-            if (!data.state || !Array.isArray(data.strokes)) throw new Error('Estado inválido');
-            this.clockOffsetMs = data.serverNow - Date.now();
+            if (this._polling !== poll) return;
+            if (!data.state || (!data.unchangedStrokes && !Array.isArray(data.strokes))) throw new Error('Estado inválido');
+            if (typeof data.serverNow === 'number') this.clockOffsetMs = data.serverNow - Date.now();
             if (!this.connected && this.handlers.onConnectionChange) this.handlers.onConnectionChange(true);
             this.connected = true;
-            if (this.handlers.onMessage) this.handlers.onMessage({ type: 'sync', state: data.state, strokes: data.strokes });
+            if (Number.isInteger(data.strokeVersion)) strokeVersion = data.strokeVersion;
+            if (this.handlers.onMessage) {
+              this.handlers.onMessage({ type: data.unchangedStrokes ? 'state' : 'sync', state: data.state, strokes: data.strokes });
+            }
           })
           .catch(() => {
-            if (!this._polling) return;
+            if (this._polling !== poll) return;
             this.connected = false;
             if (this.handlers.onConnectionChange) this.handlers.onConnectionChange(false);
           })
-          .then(() => { if (this._polling) this._pollTimer = setTimeout(poll, 1500); });
+          .then(() => { if (this._polling === poll) this._pollTimer = setTimeout(poll, 1500); });
       };
+      this._polling = poll;
       poll();
     }
 
@@ -145,12 +187,12 @@
         return true;
       }
       if (!this._polling || !this.connected) return false;
-      this._actionQueue = this._actionQueue.then(() => fetch(
+      this._actionQueue = this._actionQueue.then(() => requestJSON(
         `${this.httpBase}/api/room/${encodeURIComponent(this.roomCode)}/action`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
-      )).then((res) => res.json().then((data) => {
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Não foi possível enviar a ação');
-      })).catch((err) => {
+        payload
+      )).then((data) => {
+        if (!data.ok) throw new Error(data.error || 'Não foi possível enviar a ação');
+      }).catch((err) => {
         if (this.handlers.onMessage) this.handlers.onMessage({ type: 'error', message: err.message });
       });
       return true;

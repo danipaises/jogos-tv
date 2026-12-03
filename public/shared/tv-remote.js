@@ -65,7 +65,7 @@
     el.focus({ preventScroll: false });
     try {
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    } catch {
+    } catch (error) {
       // Ambientes antigos podem ignorar options
     }
   }
@@ -82,13 +82,15 @@
           window.tizen.tvinputdevice.registerKey(key);
         }
       }
-    } catch {
+    } catch (error) {
       // Ignora fora do runtime Tizen
     }
 
     document.addEventListener('keydown', (e) => {
-      const key = e.key;
       const keyCode = e.keyCode;
+      const active = document.activeElement;
+      const arrowKey = { 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' };
+      const key = arrowKey[keyCode] || e.key;
       const dirMap = {
         ArrowUp: 'up',
         ArrowDown: 'down',
@@ -102,7 +104,6 @@
         if (!items.length) return;
 
         // Nao sequestra seta esquerda/direita dentro de <input type="text">
-        const active = document.activeElement;
         if (active && active.tagName === 'INPUT' && (key === 'ArrowLeft' || key === 'ArrowRight')) {
           return;
         }
@@ -125,8 +126,7 @@
       }
 
       if (key === 'Enter' || keyCode === 13) {
-        const active = document.activeElement;
-        if (active && active.tagName === 'BUTTON') {
+        if (active && (active.tagName === 'BUTTON' || active.tagName === 'A')) {
           e.preventDefault();
           active.click();
         }
@@ -134,7 +134,7 @@
       }
 
       // Tecla Voltar / Return (Samsung 10009, Android TV Back = Escape / Backspace)
-      if (key === 'Escape' || key === 'GoBack' || keyCode === 10009 || (key === 'Backspace' && document.activeElement?.tagName !== 'INPUT')) {
+      if (key === 'Escape' || key === 'GoBack' || keyCode === 10009 || (key === 'Backspace' && (!active || active.tagName !== 'INPUT'))) {
         const openModal = document.querySelector('.modal-backdrop:not(.hidden)');
         if (openModal) {
           e.preventDefault();
@@ -150,7 +150,8 @@
         const finished = document.getElementById('tvFinished');
         if (finished && !finished.classList.contains('hidden')) {
           e.preventDefault();
-          document.getElementById('btnBackLobby')?.click();
+          const back = document.getElementById('btnBackLobby');
+          if (back) back.click();
         }
       }
     });

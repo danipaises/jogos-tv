@@ -111,14 +111,14 @@
   }
 
   function phoneSessionKey(room) {
-    if (!room || !window.crypto?.getRandomValues) return null;
+    if (!room || !window.crypto || !window.crypto.getRandomValues) return null;
     const slot = 'rabisca-phone-' + room;
     try {
       const saved = sessionStorage.getItem(slot);
       if (saved && /^[a-f0-9]{32}$/.test(saved)) return saved;
-    } catch {}
+    } catch (error) {}
     const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-    try { sessionStorage.setItem(slot, key); } catch {}
+    try { sessionStorage.setItem(slot, key); } catch (error) {}
     return key;
   }
 
@@ -196,7 +196,7 @@
       requestedHost = wsClient.send({ type: 'claim_phone_host', key: hostKey });
     }
     const guest = state.phoneHost && !state.isHost;
-    const prevPhase = currentState?.phase;
+    const prevPhase = currentState && currentState.phase;
     currentState = state;
     keepAwake.setPhase(state.phase);
     const showHostForm = state.phoneHost && state.isHost && state.phase === 'lobby';
@@ -339,7 +339,7 @@
       $('pausedTimeBadge').textContent = `⏸️ ${formatTime(state.remainingMs)}`;
       const list = $('guesserList');
       list.innerHTML = '';
-      const drawerId = state.currentDrawer?.id;
+      const drawerId = state.currentDrawer && state.currentDrawer.id;
       state.players
         .filter((p) => p.id !== drawerId)
         .forEach((p) => {

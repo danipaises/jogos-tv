@@ -32,3 +32,11 @@ class_name = "CodigoRoom"
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["CodigoRoom"]
+
+[[durable_objects.bindings]]
+name = "ARCADE_ROOM"
+class_name = "ArcadeRoom"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["ArcadeRoom"]

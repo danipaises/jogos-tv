@@ -17,10 +17,12 @@
       <div>
         <h2>Qual sequência você consegue lembrar?</h2>
         <p>Observe os símbolos e repita usando as setas e OK. Em grupo, passe o controle depois de cada tentativa.</p>
+        <p id="memorySetupRecord"></p>
         <form id="memoryForm" class="form-panel">
           <button id="memoryLevel" type="button"></button>
           <button id="memoryPlayers" type="button"></button>
           <button type="submit">Começar</button>
+          <button id="memoryPhone" type="button" hidden>Conectar celular</button>
         </form>
       </div>
     </section>
@@ -33,6 +35,7 @@
         <button type="button" data-symbol="2" class="memory-tile moon"><span aria-hidden="true">☾</span> Lua</button>
         <button type="button" data-symbol="3" class="memory-tile diamond"><span aria-hidden="true">◆</span> Diamante</button>
       </div>
+      <progress id="memoryMeter" max="1" value="0" aria-label="Progresso da sequência"></progress>
       <p id="memoryProgress"></p>
     </section>
     <section id="memoryResult" class="panel memory-panel" hidden>

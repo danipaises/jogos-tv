@@ -13,6 +13,16 @@
   var phase = 'setup';
   var game;
   var timer;
+  var pairing;
+  var arrows = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+  var phoneButton = document.getElementById('memoryPhone');
+  if (window.ArcadeRoomTV) {
+    phoneButton.hidden = false;
+    phoneButton.addEventListener('click', function () {
+      if (pairing) pairing.show();
+      else pairing = window.ArcadeRoomTV.open('memoria', {}, { optional: true });
+    });
+  }
   function el(id) { return document.getElementById(id); }
   function after(delay, callback) {
     clearTimeout(timer);
@@ -25,14 +35,23 @@
   function clearTiles() {
     tiles.forEach(function (tile) { tile.classList.remove('flash', 'wrong'); });
   }
+  function bestScore(level) {
+    try { return Number(localStorage.getItem('pgt-memoria-record-' + level)) || 0; }
+    catch (error) { return 0; }
+  }
+  function recordLabel(level, score) {
+    return 'Recorde ' + levels[level].label + ' nesta TV: ' + score + ' símbolos';
+  }
   function setRecord() {
-    var best = Math.max.apply(null, game.scores);
-    var key = 'pgt-memoria-record-' + game.level;
-    try {
-      best = Math.max(best, Number(localStorage.getItem(key)) || 0);
-      localStorage.setItem(key, String(best));
-    } catch (error) {}
-    el('memoryRecord').textContent = 'Recorde ' + levels[game.level].label + ' nesta TV: ' + best + ' símbolos';
+    var best = Math.max(bestScore(game.level), Math.max.apply(null, game.scores));
+    try { localStorage.setItem('pgt-memoria-record-' + game.level, String(best)); } catch (error) {}
+    el('memoryRecord').textContent = recordLabel(game.level, best);
+  }
+  function progress(position, watching) {
+    var meter = el('memoryMeter');
+    meter.max = game.sequence.length;
+    meter.value = position;
+    el('memoryProgress').textContent = (watching ? 'Mostrando ' : 'Acertos: ') + position + ' de ' + game.sequence.length;
   }
   function addSymbol() {
     game.sequence.push(Math.floor(Math.random() * tiles.length));
@@ -45,7 +64,7 @@
     el('memoryBack').focus();
     el('memoryTurn').textContent = 'Jogador ' + (game.player + 1);
     el('memoryLength').textContent = game.sequence.length + ' símbolos';
-    el('memoryProgress').textContent = '';
+    progress(0, true);
     instructions('Observe a sequência…');
     var position = 0;
     var level = levels[game.level];
@@ -55,13 +74,14 @@
         game.entered = 0;
         tiles.forEach(function (tile) { tile.disabled = false; });
         instructions(level.reverse ? 'Repita de trás para frente.' : 'Repita na mesma ordem.');
-        el('memoryProgress').textContent = '0 de ' + game.sequence.length;
+        progress(0, false);
         tiles[0].focus();
         return;
       }
       var tile = tiles[game.sequence[position]];
       tile.classList.add('flash');
       position++;
+      progress(position, true);
       after(level.flash, function () {
         tile.classList.remove('flash');
         after(level.pause, flashNext);
@@ -120,7 +140,7 @@
       return;
     }
     game.entered++;
-    el('memoryProgress').textContent = game.entered + ' de ' + game.sequence.length;
+    progress(game.entered, false);
     tiles[symbol].classList.add('flash');
     if (game.entered === game.sequence.length) {
       phase = 'feedback';
@@ -148,18 +168,19 @@
     } else {
       phase = 'setup';
       show('memorySetup');
+      showOptions();
       el('memoryLevel').focus();
     }
   });
   document.addEventListener('keydown', function (event) {
-    var key = event.keyCode;
+    var key = event.keyCode || arrows[event.key];
     var active = document.activeElement;
     if (key === 10009 || key === 27) {
       event.preventDefault();
       window.location.href = 'index.html';
       return;
     }
-    if (key === 13 && (active.tagName === 'A' || active.tagName === 'BUTTON')) {
+    if (key === 13 && !event.repeat && (active.tagName === 'A' || active.tagName === 'BUTTON')) {
       event.preventDefault();
       active.click();
       return;
@@ -171,7 +192,8 @@
       var next = key === 37 || key === 39 ? tileIndex ^ 1 : tileIndex ^ 2;
       tiles[next].focus();
     } else if (phase === 'setup') {
-      var controls = [el('memoryBack'), el('memoryLevel'), el('memoryPlayers'), el('memoryForm').querySelector('[type="submit"]')];
+      var controls = [el('memoryBack'), el('memoryLevel'), el('memoryPlayers'), el('memoryForm').querySelector('[type="submit"]'), phoneButton]
+        .filter(function (button) { return !button.hidden; });
       var i = controls.indexOf(active);
       if (i >= 0 && (key === 38 || key === 40)) {
         event.preventDefault();
@@ -185,6 +207,7 @@
   });
 
   function showOptions() {
+    el('memorySetupRecord').textContent = recordLabel(modes[modeIndex], bestScore(modes[modeIndex]));
     el('memoryLevel').textContent = 'Dificuldade · ' + levels[modes[modeIndex]].label;
     el('memoryPlayers').textContent = playerCount === 1 ? 'Jogadores · 1 pessoa' : 'Jogadores · ' + playerCount + ' pessoas';
   }

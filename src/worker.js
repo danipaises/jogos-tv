@@ -4,6 +4,7 @@ import { renderQRSVG, renderQRPNG } from './qrcode.js';
 import { GEO_ART } from './geo-art.js';
 export { GeoRoom } from './geo-room.js';
 export { CodigoRoom } from './codigo-room.js';
+export { ArcadeRoom } from './arcade-room.js';
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_IDLE_CONNECTED_MS = 30 * 60 * 1000; // 30 min sem atividade com clientes conectados
@@ -501,6 +502,28 @@ async function codigoRequest(request, url, rooms) {
   return rooms.getByName(route[1]).fetch(request);
 }
 
+async function arcadeRequest(request, url, rooms) {
+  if (!rooms) return jsonResponse({ ok: false, error: 'Controle remoto indisponível.' }, 503);
+  if (url.pathname === '/api/arcade/room' && request.method === 'POST') {
+    const game = url.searchParams.get('game');
+    if (!['kart', 'fighter', 'memoria'].includes(game)) return jsonResponse({ ok: false, error: 'Jogo inválido.' }, 400);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const code = randomRoomCode();
+      const init = new URL('/init', url.origin);
+      init.searchParams.set('game', game);
+      const created = await rooms.getByName(code).fetch(init, { method: 'POST' });
+      if (created.status === 409) continue;
+      if (!created.ok) return created;
+      const { tvToken } = await created.json();
+      return jsonResponse({ ok: true, code, tvToken, joinUrl: url.origin + '/controle.html?s=' + code });
+    }
+    return jsonResponse({ ok: false, error: 'Não foi possível reservar um código.' }, 503);
+  }
+  const route = url.pathname.match(/^\/api\/arcade\/([A-HJ-NP-Z2-9]{4})\/ws$/);
+  if (!route) return jsonResponse({ ok: false, error: 'Sala inválida.' }, 404);
+  return rooms.getByName(route[1]).fetch(request);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -509,6 +532,14 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    if (pathname.startsWith('/api/arcade/')) {
+      try { return await arcadeRequest(request, url, env.ARCADE_ROOM); }
+      catch (error) {
+        console.error('Países Games TV controle:', error);
+        return jsonResponse({ ok: false, error: 'Não foi possível conectar o controle.' }, 503);
+      }
     }
 
     if (pathname.startsWith('/api/geo/')) {

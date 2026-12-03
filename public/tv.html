@@ -15,8 +15,13 @@
   <main id="tvLobby" class="tv-lobby">
     <section id="phoneTvLobby" class="phone-tv-lobby hidden">
       <div class="qr-frame"><img id="phoneTvQr" alt="QR Code para entrar na sala"></div>
-      <span id="phoneTvRoom" class="tv-room-pill"></span>
-      <p id="phoneTvStatus" role="status">Conectando à sala...</p>
+      <div class="phone-tv-details">
+        <h1 class="samsung-only">Rabisca Aí!</h1>
+        <span id="phoneTvRoom" class="tv-room-pill hidden"></span>
+        <p id="phoneTvStatus" role="status">Conectando à sala…</p>
+        <p id="phoneTvJoinHelp" class="samsung-only hidden"></p>
+        <a id="phoneTvRetry" href="rabisca.html" class="btn btn-ghost samsung-only hidden">Criar nova sala</a>
+      </div>
       <a id="phoneTvModeSwitch" href="/" class="btn btn-family-back">← Voltar</a>
     </section>
     <header class="tv-brand-header">
@@ -110,8 +115,8 @@
           Aponte a câmera do celular no mesmo Wi-Fi para abrir a tela de desenho:
         </p>
 
-        <div class="qr-frame">
-          <img id="qrImage" src="/api/qr.svg" alt="QR Code para tela de desenho" />
+        <div class="qr-frame hidden">
+          <img id="qrImage" alt="QR Code para tela de desenho" />
         </div>
 
         <div id="drawerUrlBox" class="url-box">Carregando endereço...</div>

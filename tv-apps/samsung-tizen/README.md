@@ -1,41 +1,47 @@
-# Países Games TV no Samsung Tizen
+# Países Games TV para Samsung Tizen
 
-O menu abre os quatro jogos no mesmo aplicativo. Rabisca Aí! usa um celular para
-desenhar e escolher a dificuldade da rodada. Geo Quiz usa de 2 a 12 celulares,
-um por jogador. O primeiro celular da sala do Geo Quiz escolhe a dificuldade,
-inicia a partida e avança entre as perguntas. As respostas aparecem na TV com o
-placar acumulado. Depois do resultado, **Jogar novamente nesta sala** preserva o
-código, os jogadores e as perguntas já exibidas. O baralho tem 300 perguntas e
-só reinicia quando a sala tiver passado por todas. O tempo e o número de
-alternativas continuam seguindo o nível escolhido. Quando as perguntas daquele
-nível acabam, entram as inéditas dos outros níveis.
+O pacote reúne seis jogos no mesmo menu e exige Tizen 5.0 ou superior. A tela
+da TV usa setas e OK para abrir um jogo. Nos modos com celular, escaneie o QR
+da TV com a câmera. O navegador do celular abre os comandos da partida.
 
-Memória Relâmpago funciona sem internet ou celular. Um a seis jogadores
-passam o controle e tentam completar a maior sequência de símbolos. No difícil,
-a sequência é respondida de trás para frente.
+| Jogo | Como jogar |
+| --- | --- |
+| Rabisca Aí! | Um celular desenha e administra a partida. A TV mostra o desenho e o placar. |
+| Geo Quiz | De 2 a 12 celulares respondem. O baralho tem 300 desafios e se renova após esgotar. |
+| Memória Relâmpago | De 1 a 6 pessoas passam o controle da TV. Também é possível parear um celular. |
+| Código da Tripulação | De 2 a 6 celulares recebem pistas privadas para resolver o painel em equipe. |
+| Countryballs World Kart | Um celular controla o kart contra IA. São quatro pistas, corrida rápida, Copa e contra o tempo. |
+| Americas Fighter | Um celular na campanha, treino ou duelo contra IA. Dois celulares no modo multiplayer. |
 
-Código da Tripulação usa a internet e de dois a seis celulares conectados pelo
-QR Code. Cada pessoa recebe suas próprias pistas. O primeiro celular configura
-a missão e envia a ordem dos símbolos que o grupo combinou. A TV mostra o tempo,
-as tentativas e os painéis liberados.
+No Kart, o acelerador é automático. Use as setas para dirigir e frear, OK para
+usar o item e Drift para derrapar. Na TV, o jogo usa a física e as pistas da
+versão original com câmera aérea 2D para rodar em aparelhos mais antigos.
 
-O Geo Quiz usa a internet. Rabisca Aí! oferece o modo online e a conexão a um
-servidor compatível na rede local.
+No Fighter, use as setas para mover, pular e defender, e OK para atacar.
+Os botões de ação do celular executam agarrão, especial, final e golpe forte.
+Para um duelo entre duas pessoas, escaneie o mesmo QR nos dois celulares e
+escolha **Multiplayer** na TV.
+
+Os controles pela rede usam o Worker do projeto e a página `/controle.html`.
+As telas LAN próprias de cada jogo continuam disponíveis no repositório
+[origem dos jogos](https://github.com/danipaises/dani-paises-jogos/tree/4ff59cb).
+O repositório original fornece o núcleo do Kart, as pistas e o motor e as
+artes do Fighter.
 
 ## Montar o WGT
 
 A partir da raiz do repositório:
 
 ```sh
-./tv-apps/samsung-tizen/build.sh /tmp/paises-games-tv
+npm ci
+npm run build:samsung -- /tmp/paises-games-tv
 (cd /tmp/paises-games-tv && zip -Xqr /tmp/Paises-Games-TV-Samsung.wgt .)
 ```
 
-O site distribui este arquivo em `public/downloads/Paises-Games-TV-Samsung.wgt`.
-Importe o WGT em um instalador Android que assine o pacote para a TV ou use o
-Tizen Studio. O identificador do app anterior foi preservado para atualização
-no mesmo dispositivo.
+O site disponibiliza o pacote em `public/downloads/Paises-Games-TV-Samsung.wgt`.
+Escolha o WGT no Apps2Samsung ou assine e instale pelo Tizen Studio.
+O identificador do app foi preservado para atualizar instalações existentes.
 
-Silhuetas do Geo Quiz feitas com Natural Earth 110m v5.1.2, em domínio público.
-A silhueta pode omitir ilhas menores e territórios afastados. As bandeiras usam
-flag-icons 7.6.0, licença MIT em `src/FLAG-ICONS-LICENSE.txt`.
+As silhuetas do Geo Quiz vêm do Natural Earth 110m v5.1.2, em domínio público.
+Elas podem omitir ilhas menores e territórios afastados. As bandeiras usam
+flag-icons 7.6.0, sob a licença MIT em `src/FLAG-ICONS-LICENSE.txt`.

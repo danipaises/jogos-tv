@@ -5,20 +5,46 @@
 
   const sound = new window.SoundFX();
   const canvasEngine = new window.CanvasEngine($('tvCanvas'), { interactive: false });
+  const samsung = document.documentElement.classList.contains('samsung-rabisca');
+  const needsDrawingSize = samsung && !CSS.supports('width', '1cqw');
+
+  function resizeDrawing() {
+    if (needsDrawingSize) {
+      const frame = $('tvCanvas').parentElement;
+      const stage = frame.parentElement;
+      const height = Math.min(stage.clientHeight, Math.floor(stage.clientWidth / 1.5));
+      if (height > 0) {
+        frame.style.width = Math.floor(height * 1.5) + 'px';
+        frame.style.height = height + 'px';
+      }
+    }
+    canvasEngine._resize();
+  }
+
+  if (needsDrawingSize) window.addEventListener('resize', resizeDrawing);
 
   let currentState = null;
   let lastPhase = null;
   let lastTickSec = null;
   let toastTimer = null;
   const phoneLobby = new URLSearchParams(window.location.search).get('modo') === 'celular';
-  const phoneQrFrame = $('phoneTvQr').parentElement;
+  const phoneQr = $('phoneTvQr');
+  const phoneQrFrame = phoneQr.parentElement;
+  let phoneQrLoaded = false;
+  let roomRetryTimer;
   if (phoneLobby) {
     document.body.classList.add('phone-tv-mode');
     $('phoneTvLobby').classList.remove('hidden');
     $('phoneTvModeSwitch').focus();
     phoneQrFrame.classList.add('hidden');
-    $('phoneTvQr').addEventListener('error', () => {
-      $('phoneTvStatus').textContent = 'Não foi possível carregar o QR Code. Use o código da sala no site.';
+    phoneQr.addEventListener('load', () => {
+      phoneQrLoaded = true;
+      if (currentState) renderPhoneLobby(currentState);
+    });
+    phoneQr.addEventListener('error', () => {
+      phoneQrLoaded = false;
+      phoneQrFrame.classList.add('hidden');
+      if (currentState) renderPhoneLobby(currentState);
     });
   }
 
@@ -77,7 +103,7 @@
   const fullscreen = new window.FullscreenHelper({
     onChange(isFs) {
       updateFullscreenUI(isFs);
-      requestAnimationFrame(() => canvasEngine._resize());
+      requestAnimationFrame(resizeDrawing);
     },
   });
 
@@ -103,49 +129,83 @@
     }
   }
 
-  // Carrega endereco de rede local (ou relay por sala) para exibir junto com o QR Code
+  function showQR(image, base, target) {
+    if (window.paisesQRImage) {
+      try {
+        image.src = window.paisesQRImage(target);
+        return;
+      } catch (error) {
+        // Servidores personalizados com endereços mais longos podem gerar o PNG.
+      }
+    }
+    image.src = base + '/api/qr.png?url=' + encodeURIComponent(target) + '&scale=12';
+  }
+
+  function renderPhoneLobby(state) {
+    if (!phoneLobby || !state.phoneHost) return;
+    const roomReady = wsClient.connected;
+    phoneQrFrame.classList.toggle('hidden', !roomReady || !phoneQrLoaded);
+    $('phoneTvRoom').classList.toggle('hidden', !roomReady);
+    $('phoneTvJoinHelp').classList.toggle('hidden', !roomReady);
+    if (!roomReady) return;
+    clearTimeout(roomRetryTimer);
+    roomRetryTimer = null;
+    $('phoneTvRetry').classList.add('hidden');
+    $('phoneTvStatus').textContent = state.hostJoined
+      ? 'Celular administrador conectado. Inicie a partida pelo celular.'
+      : phoneQrLoaded ? 'Escaneie com a câmera do celular para entrar na sala.'
+        : 'Entre pelo endereço abaixo e digite o código da sala.';
+  }
+
   async function loadServerInfo() {
     const base = wsClient.httpBase || '';
     const room = wsClient.roomCode || '';
     if (phoneLobby) {
       $('phoneTvRoom').textContent = 'SALA ' + room;
-      const target = base + '/desenhar?sala=' + encodeURIComponent(room);
-      $('phoneTvQr').src = base + '/api/qr.png?url=' + encodeURIComponent(target) + '&scale=10';
+      const joinPage = base + '/desenhar';
+      $('phoneTvJoinHelp').textContent = 'Entrada manual: ' + joinPage.replace(/^https?:\/\//i, '');
+      if (room) showQR(phoneQr, base, joinPage + '?sala=' + encodeURIComponent(room));
       return;
     }
     const roomBadge = $('tvRoomBadge');
     if (roomBadge) {
-      if (room) {
-        roomBadge.textContent = `SALA ${room}`;
-        roomBadge.classList.remove('hidden');
-      } else {
-        roomBadge.classList.add('hidden');
-      }
+      roomBadge.textContent = room ? `SALA ${room}` : '';
+      roomBadge.classList.toggle('hidden', !room);
     }
+    const localQr = $('qrImage');
+    const localQrFrame = localQr.parentElement;
+    localQr.addEventListener('load', () => localQrFrame.classList.remove('hidden'));
+    localQr.addEventListener('error', () => localQrFrame.classList.add('hidden'));
+    let target = base + '/desenhar' + (room ? '?sala=' + encodeURIComponent(room) : '');
     try {
       const infoUrl = room
         ? `${base}/api/info?room=${encodeURIComponent(room)}`
         : `${base}/api/info`;
       const res = await fetch(infoUrl);
       const info = await res.json();
-      $('drawerUrlBox').textContent = info.drawerUrl;
-      $('qrImage').src = `${base}/api/qr.png?url=${encodeURIComponent(info.drawerUrl)}&scale=10&t=${Date.now()}`;
-      const openHere = document.querySelector('a[href="/desenhar"]');
-      if (openHere && room && wsClient.isExternalRelay) {
-        openHere.href = `/desenhar?relay=${encodeURIComponent(base)}&sala=${encodeURIComponent(room)}`;
-      }
-    } catch {
-      $('drawerUrlBox').textContent = room
-        ? `${base}/desenhar?sala=${room}`
-        : `${window.location.origin}/desenhar`;
+      if (typeof info.drawerUrl === 'string' && info.drawerUrl) target = info.drawerUrl;
+    } catch (error) {
+      // O endereço do relay também é suficiente quando /api/info não responde.
     }
+    $('drawerUrlBox').textContent = target;
+    showQR(localQr, base, target);
+    const openHere = document.querySelector('a[href="/desenhar"]');
+    if (openHere && wsClient.isExternalRelay) openHere.href = target;
   }
 
   // Conexao WebSocket como Tela Principal (tv)
   const wsClient = new window.GameWSClient('tv', {
     onConnectionChange(online) {
       const badge = $('tvWsBadge');
-      if (phoneLobby && !online) $('phoneTvStatus').textContent = 'Reconectando ao servidor da sala...';
+      if (phoneLobby && !online) {
+        phoneQrFrame.classList.add('hidden');
+        $('phoneTvRoom').classList.add('hidden');
+        $('phoneTvJoinHelp').classList.add('hidden');
+        $('phoneTvStatus').textContent = 'Reconectando ao servidor da sala…';
+        if (samsung && !roomRetryTimer) {
+          roomRetryTimer = setTimeout(() => $('phoneTvRetry').classList.remove('hidden'), 7000);
+        }
+      }
       if (online) {
         badge.textContent = '🟢 Servidor online';
         badge.className = 'pill pill-live';
@@ -183,17 +243,12 @@
   });
 
   function applyState(state) {
-    if (phoneLobby && state.phoneHost) {
-      phoneQrFrame.classList.remove('hidden');
-      $('phoneTvStatus').textContent = state.hostJoined
-        ? 'Celular administrador conectado. Aguardando o início da partida.'
-        : 'Escaneie para entrar. O primeiro celular configura a partida.';
-    }
+    renderPhoneLobby(state);
     const prevPhase = lastPhase;
     currentState = state;
     lastPhase = state.phase;
     keepAwake.setPhase(state.phase);
-    sound.enabled = Boolean(state.settings?.soundEnabled);
+    sound.enabled = Boolean(state.settings && state.settings.soundEnabled);
     $('btnMute').textContent = sound.enabled ? '🔊' : '🔇';
 
     // Efeitos sonoros nas transicoes
@@ -222,6 +277,7 @@
     } else if (state.phase === 'finished') {
       renderFinished(state);
     } else {
+      if (prevPhase !== state.phase) requestAnimationFrame(resizeDrawing);
       renderStage(state);
     }
 
@@ -230,10 +286,8 @@
   }
 
   function renderLobby(state) {
-    const totalWords =
-      (state.wordCounts?.facil || 0) +
-      (state.wordCounts?.medio || 0) +
-      (state.wordCounts?.dificil || 0);
+    const wordCounts = state.wordCounts || {};
+    const totalWords = (wordCounts.facil || 0) + (wordCounts.medio || 0) + (wordCounts.dificil || 0);
     $('totalWordsCount').textContent = totalWords;
     $('playerCountLabel').textContent = `${state.players.length} jogadores`;
 
@@ -256,7 +310,7 @@
 
     // Atualiza lista de jogadores sem roubar foco de quem esta digitando
     const activeEl = document.activeElement;
-    const focusedPlayerId = activeEl?.dataset?.playerRename || null;
+    const focusedPlayerId = activeEl && activeEl.dataset && activeEl.dataset.playerRename;
     const list = $('playerList');
     list.innerHTML = '';
 
@@ -302,7 +356,8 @@
         select.setAttribute('aria-label', 'Equipe de ' + p.name);
         select.add(new Option('Equipe…', '-1'));
         state.teams.forEach((team, index) => select.add(new Option(team.name, String(index))));
-        select.value = String(state.teamByPlayer[p.id] ?? -1);
+        const team = state.teamByPlayer[p.id];
+        select.value = String(team == null ? -1 : team);
         select.addEventListener('change', () => {
           wsClient.send({ type: 'drawing_team', playerId: p.id, team: Number(select.value) });
         });
@@ -621,7 +676,8 @@
   });
 
   $('btnMute').addEventListener('click', () => {
-    const nextVal = !(currentState?.settings?.soundEnabled ?? true);
+    const settings = currentState && currentState.settings;
+    const nextVal = Boolean(settings && settings.soundEnabled === false);
     wsClient.send({ type: 'update_settings', settings: { soundEnabled: nextVal } });
   });
 

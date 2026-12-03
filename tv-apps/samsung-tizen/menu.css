@@ -28,3 +28,23 @@ body { margin: 0; background: #10192f; color: #f6f8ff; font-family: Arial, sans-
   .game-card { min-height: 0; }
   .game-card + .game-card { margin: 18px 0 0; }
 }
+
+.games-wrap { max-width: none; padding: 3vh 3.5vw; }
+.games-header { margin-bottom: 2.5vh; }
+.games-header img { width: 10vh; height: 10vh; }
+.games-header h1 { font-size: 5.6vh; }
+.games-header p { font-size: 2.5vh; }
+.games-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 2vh 1.4vw; }
+.game-card { padding: 2.25vh 1.5vw; min-height: 30vh; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; }
+.game-card img, .game-symbol { width: 7.8vh; height: 7.8vh; font-size: 4.6vh; line-height: 7.8vh; border-radius: 12px; margin: 0 0 1vh; }
+.game-info { flex: 1 1 auto; }
+.game-card h2 { font-size: 3.25vh; margin: 0 0 .7vh; }
+.game-card p, .difficulty { font-size: 2.1vh; }
+.device-count { font-size: 1.95vh; margin-top: 1vh; padding: .65vh .85vw; }
+.kart-card { background: #204b34; border-color: #96cc75; }
+.fighter-card { background: #532d47; border-color: #e2a1bb; }
+@media (max-width: 1050px) { .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .games-grid { grid-template-columns: 1fr; }
+  .game-card + .game-card { margin: 0; }
+}

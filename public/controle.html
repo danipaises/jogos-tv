@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controle · Países Games TV</title>
+  <link rel="stylesheet" href="controle.css">
+</head>
+<body>
+  <main>
+    <header><h1>Países Games TV</h1><p id="controlStatus" role="status">Digite o código da sala que aparece na TV.</p></header>
+    <form id="controlJoin">
+      <label for="codeInput">Código da sala</label>
+      <input id="codeInput" maxlength="4" required autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+      <button>Conectar</button>
+    </form>
+    <section id="controlPad" hidden aria-label="Comandos">
+      <div class="pad-group directions">
+        <button data-key="up" aria-label="Cima">↑</button>
+        <button data-key="left" aria-label="Esquerda">←</button>
+        <button data-key="down" aria-label="Baixo">↓</button>
+        <button data-key="right" aria-label="Direita">→</button>
+      </div>
+      <div class="pad-group actions">
+        <button data-key="red" class="red">Agarrar</button>
+        <button data-key="green" class="green">Especial</button>
+        <button data-key="yellow" class="yellow">Final</button>
+        <button data-key="blue" class="blue">Forte</button>
+        <button data-key="ok" class="ok">OK</button>
+        <button data-key="back">Voltar</button>
+      </div>
+    </section>
+    <p id="controlHint" hidden>Use as setas para navegar no menu e OK para confirmar.</p>
+    <button id="controlRetry" hidden>Conectar novamente</button>
+    <a id="changeRoom" href="controle.html" hidden>Outra sala</a>
+  </main>
+  <script src="controle.js"></script>
+</body>
+</html>

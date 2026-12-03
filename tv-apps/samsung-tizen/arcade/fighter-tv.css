@@ -1,0 +1,25 @@
+html, body.tv-fighter { height: 100%; margin: 0; }
+body.tv-fighter { overflow: hidden; font-family: Arial, sans-serif; }
+.tv-fighter .wrap, .tv-fighter.fullscreen .wrap {
+  height: 100vh;
+  max-width: none;
+  padding: 1.8vh 3vw;
+  display: flex;
+  flex-direction: column;
+}
+.tv-fighter .wrap header, .tv-fighter .wrap .roster, .tv-fighter .wrap .help,
+.tv-fighter #moves, .tv-fighter .touch, .tv-fighter #entryGate, .tv-fighter #localGuide,
+.tv-fighter .mobile-top, .tv-fighter .overlay .notice, .tv-fighter .overlay .eyebrow { display: none !important; }
+.tv-fighter .cabinet, .tv-fighter.fullscreen .cabinet { flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.tv-fighter .screen, .tv-fighter.fullscreen .screen { flex: 1; min-height: 0; height: auto; aspect-ratio: auto; }
+.tv-fighter .screen > canvas { object-fit: contain; }
+.tv-fighter .overlay { top: 0; right: 0; left: 0; bottom: 0; padding: 1.6vh 2vw; }
+.tv-fighter .overlay .panel { max-width: 66vw; max-height: 100%; overflow: auto; padding: 2.2vh 2.8vw; }
+.tv-fighter #title { font-size: 5.7vh; margin: 1.7vh 0; }
+.tv-fighter #desc { font-size: 2.2vh; line-height: 1.35; margin: 0; }
+.tv-fighter #choices:not(.hidden) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 1.2vh 1.15vw; margin: 2vh 0; }
+.tv-fighter .overlay select, .tv-fighter #start, .tv-fighter #menu, .tv-fighter #backToCollection { font: bold 2.15vh Arial, sans-serif !important; padding: 1.3vh 1vw !important; }
+.tv-fighter #backToCollection { color: #ffe391; margin-bottom: 0 !important; }
+.tv-fighter .overlay :focus { outline: 3px solid #ffe391; outline-offset: 4px; }
+.tv-fighter .bottom { display: none; }
+#fighterTVHelp { margin: 0; padding: 1.4vh 1vw; font-weight: bold; font-size: 2.05vh; text-align: center; color: #e3ebff; }

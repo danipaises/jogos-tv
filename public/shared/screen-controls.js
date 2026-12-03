@@ -270,7 +270,7 @@
           try {
             const sentinel = await this._nav.wakeLock.request('screen');
             if (!this.shouldHold() || seq !== this._opSeq) {
-              sentinel.release?.().catch(() => {});
+              if (sentinel.release) sentinel.release().catch(() => {});
               return false;
             }
             this._stopVideoFallback();
@@ -287,7 +287,7 @@
             }
             this._notify();
             return true;
-          } catch {
+          } catch (error) {
             // Se falhar (ex: politica de permissao ou navegador), tenta fallback abaixo
           }
         }
@@ -324,7 +324,7 @@
               return true;
             })
             .catch(() => false);
-        } catch {
+        } catch (error) {
           return Promise.resolve(false);
         }
       }
@@ -348,7 +348,7 @@
       let stream;
       try {
         stream = canvas.captureStream(1);
-      } catch {
+      } catch (error) {
         return Promise.resolve(false);
       }
 
@@ -387,7 +387,7 @@
       let playPromise;
       try {
         playPromise = video.play();
-      } catch {
+      } catch (error) {
         this._stopVideoFallback();
         return Promise.resolve(false);
       }
@@ -420,21 +420,21 @@
       }
       if (this._fallbackVideo) {
         try {
-          this._fallbackVideo.pause?.();
+          this._fallbackVideo.pause();
           this._fallbackVideo.srcObject = null;
-          this._fallbackVideo.remove?.();
-        } catch {
+          this._fallbackVideo.remove();
+        } catch (error) {
           // Ignora erros de limpeza DOM
         }
         this._fallbackVideo = null;
       }
       if (this._fallbackStream) {
         try {
-          const tracks = this._fallbackStream.getTracks?.() || [];
+          const tracks = this._fallbackStream.getTracks();
           for (const track of tracks) {
-            track.stop?.();
+            track.stop();
           }
-        } catch {
+        } catch (error) {
           // Ignora erros ao encerrar stream
         }
         this._fallbackStream = null;
@@ -453,7 +453,7 @@
           if (!sentinel.released && typeof sentinel.release === 'function') {
             await sentinel.release();
           }
-        } catch {
+        } catch (error) {
           // Sentinel pode ja ter sido liberado pelo navegador
         }
       }
