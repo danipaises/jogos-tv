@@ -2,38 +2,58 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Controle · Países Games TV</title>
-  <link rel="stylesheet" href="controle.css">
+  <link rel="stylesheet" href="controle.css?v=2.3.1">
 </head>
 <body>
   <main>
-    <header><h1>Países Games TV</h1><p id="controlStatus" role="status">Digite o código da sala que aparece na TV.</p></header>
+    <header class="control-header">
+      <div>
+        <h1 id="controlTitle">Países Games TV</h1>
+        <p id="controlStatus" role="status">Digite o código da sala que aparece na TV.</p>
+      </div>
+      <button type="button" id="controlPause" data-key="back" hidden><span aria-hidden="true">Ⅱ</span> Pausa</button>
+    </header>
     <form id="controlJoin">
       <label for="codeInput">Código da sala</label>
       <input id="codeInput" maxlength="4" required autocomplete="off" autocapitalize="characters" placeholder="ABCD">
       <button>Conectar</button>
     </form>
     <section id="controlPad" hidden aria-label="Comandos">
-      <div class="pad-group directions">
-        <button data-key="up" aria-label="Cima">↑</button>
-        <button data-key="left" aria-label="Esquerda">←</button>
-        <button data-key="down" aria-label="Baixo">↓</button>
-        <button data-key="right" aria-label="Direita">→</button>
+      <div id="joystickSide" class="joystick-side">
+        <button type="button" id="joystick" aria-label="Joystick. Arraste o botão na direção desejada.">
+          <span class="stick-knob"></span>
+        </button>
+        <p id="joystickLabel">Dirigir</p>
       </div>
-      <div class="pad-group actions">
-        <button data-key="red" class="red">Agarrar</button>
-        <button data-key="green" class="green">Especial</button>
-        <button data-key="yellow" class="yellow">Final</button>
-        <button data-key="blue" class="blue">Forte</button>
-        <button data-key="ok" class="ok">OK</button>
-        <button data-key="back">Voltar</button>
+      <div id="memoryPad" class="memory-pad" hidden>
+        <div class="memory-directions">
+          <button type="button" data-key="up" aria-label="Cima">↑</button>
+          <button type="button" data-key="left" aria-label="Esquerda">←</button>
+          <button type="button" data-key="down" aria-label="Baixo">↓</button>
+          <button type="button" data-key="right" aria-label="Direita">→</button>
+        </div>
+        <button type="button" class="action primary" data-key="ok" aria-label="Confirmar">OK</button>
+      </div>
+      <div id="kartActions" class="actions kart-actions" aria-label="Ações da corrida" hidden>
+        <button type="button" class="action drift" data-key="blue">Drift</button>
+        <button type="button" class="action brake" data-key="down">Freio</button>
+        <button type="button" class="action primary" data-key="ok">Item <small>OK</small></button>
+      </div>
+      <div id="fighterActions" class="actions fighter-actions" aria-label="Golpes" hidden>
+        <button type="button" class="action grab" data-key="red">Agarrar</button>
+        <button type="button" class="action ultimate" data-key="yellow">Final</button>
+        <button type="button" class="action special" data-key="green">Especial</button>
+        <button type="button" class="action heavy" data-key="blue">Forte</button>
+        <button type="button" class="action primary" data-key="ok">Golpe <small>OK</small></button>
       </div>
     </section>
-    <p id="controlHint" hidden>Use as setas para navegar no menu e OK para confirmar.</p>
-    <button id="controlRetry" hidden>Conectar novamente</button>
-    <a id="changeRoom" href="controle.html" hidden>Outra sala</a>
+    <footer>
+      <button id="controlRetry" hidden>Conectar novamente</button>
+      <a id="changeRoom" href="controle.html" hidden>Trocar de sala</a>
+    </footer>
   </main>
-  <script src="controle.js"></script>
+  <script src="controle.js?v=2.3.1"></script>
 </body>
 </html>

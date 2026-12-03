@@ -4,6 +4,13 @@ import { CHARACTERS, TRACKS, ITEMS } from './data.js';
 const el = id => document.getElementById(id);
 const canvas = el('circuit');
 const ctx = canvas.getContext('2d');
+const worldCanvas = el('kartWorld');
+const mapHUD = el('kartMap');
+let world;
+let worldActive = false;
+let worldUnavailable = false;
+let lastMapFrame = 0;
+let remoteSteer = 0;
 const mapCanvas = document.createElement('canvas');
 const map = mapCanvas.getContext('2d');
 const keys = new Set();
@@ -179,8 +186,63 @@ function preview() {
   drawRace(false);
 }
 
+function setGraphics(active) {
+  worldActive = active;
+  worldCanvas.hidden = !active;
+  mapHUD.hidden = !active;
+  canvas.hidden = active;
+  el('graphicsMode').textContent = active ? '3D' : '2D compatível';
+}
+
+function graphicsFailed() {
+  worldUnavailable = true;
+  setGraphics(false);
+}
+
+function beginGraphics() {
+  if (settings.graphics === '2d' || worldUnavailable || !window.Kart3D) {
+    setGraphics(false);
+    return;
+  }
+  try {
+    if (!world) world = new window.Kart3D(worldCanvas, { quality: 'low' });
+    if (!world.renderer.capabilities.isWebGL2 && !world.renderer.extensions.has('ANGLE_instanced_arrays')) {
+      graphicsFailed();
+      return;
+    }
+    world.load(race);
+    lastMapFrame = 0;
+    setGraphics(true);
+  } catch (error) {
+    graphicsFailed();
+  }
+}
+
+function renderCircuit(now, dt) {
+  if (worldActive) {
+    try {
+      world.frame(dt);
+      if (now - lastMapFrame > 100) {
+        world.minimap(mapHUD);
+        lastMapFrame = now;
+      }
+      return;
+    } catch (error) {
+      graphicsFailed();
+    }
+  }
+  drawRace(true);
+}
+
+worldCanvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  graphicsFailed();
+});
+window.addEventListener('resize', () => { if (worldActive) world.resize(); });
+
 function openMenu() {
   phase = 'menu';
+  setGraphics(false);
   keys.clear();
   itemPressed = false;
   el('kartMenu').hidden = false;
@@ -198,6 +260,7 @@ function launch() {
   });
   prepareMap(race.track);
   camera = race.racers[0].angle;
+  beginGraphics();
   elapsed = 0;
   keys.clear();
   itemPressed = false;
@@ -266,11 +329,12 @@ function pause() {
 
 function frame(now) {
   if (phase === 'race') {
-    elapsed += Math.min(.05, (now - last) / 1000);
+    const dt = Math.min(.05, (now - last) / 1000);
+    elapsed += dt;
     while (elapsed >= 1 / 60) {
       const brake = keys.has('ArrowDown');
       race.update(1 / 60, {
-        steer: Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
+        steer: remoteSteer || Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft')),
         throttle: brake ? 0 : 1, brake: brake ? 1 : 0,
         drift: keys.has('Blue') || keys.has(' '), item: itemPressed
       });
@@ -284,7 +348,7 @@ function frame(now) {
     el('clock').textContent = time(race.time);
     el('item').textContent = item ? item.name : 'Sem item';
     el('countdown').textContent = race.phase === 'countdown' ? String(Math.ceil(race.countdown)) : race.time < .6 ? 'VAI!' : '';
-    drawRace(true);
+    renderCircuit(now, dt);
     if (player.finished) finish();
   }
   last = now;
@@ -318,7 +382,10 @@ try { if (window.tizen) window.tizen.tvinputdevice.registerKey('ColorF2Blue'); }
 
 el('kartSetup').addEventListener('submit', event => {
   event.preventDefault();
-  settings = { character: Number(el('pilot').value), difficulty: el('difficulty').value, mode: el('format').value, laps: Number(el('laps').value) };
+  settings = {
+    character: Number(el('pilot').value), difficulty: el('difficulty').value, mode: el('format').value,
+    laps: Number(el('laps').value), graphics: el('graphics').value
+  };
   results = [];
   launch();
 });
@@ -328,6 +395,9 @@ options('course', TRACKS, track => track.city);
 ['pilot', 'format', 'course'].forEach(id => el(id).addEventListener('change', preview));
 openMenu();
 ArcadeRoomTV.open('kart', {
+  onInput(player, buttons, before, pairing, steer) {
+    if (player === 1) remoteSteer = pairing ? 0 : steer;
+  },
   onPlayer(player, connected) { if (player === 1 && !connected) pause(); }
 });
 requestAnimationFrame(frame);

@@ -10,6 +10,8 @@
 <body>
   <main>
     <canvas id="circuit" width="960" height="540" aria-label="Circuito do Countryballs World Kart"></canvas>
+    <canvas id="kartWorld" aria-label="Corrida em 3D" hidden></canvas>
+    <canvas id="kartMap" width="140" height="105" aria-hidden="true" hidden></canvas>
     <section id="kartMenu" class="overlay">
       <div class="sheet">
         <a href="index.html?jogo=kart" class="back">← Jogos</a>
@@ -20,15 +22,16 @@
           <label>Pista<select id="course"></select></label>
           <label>Dificuldade<select id="difficulty"><option value="easy">Fácil</option><option value="normal" selected>Médio</option><option value="hard">Difícil</option></select></label>
           <label>Voltas<select id="laps"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+          <label>Gráficos<select id="graphics"><option value="auto">3D automático</option><option value="2d">2D compatível</option></select></label>
           <button class="primary">Largar</button>
         </form>
-        <p>Use ↑/↓ para navegar, ←/→ para escolher e OK para largar.</p>
+        <p>Use o joystick para escolher e Item/OK para largar.</p>
       </div>
       <div class="course-preview"><strong id="courseTitle"></strong><span id="courseInfo"></span></div>
     </section>
     <section id="kartHUD" hidden aria-label="Informações da corrida">
       <div class="hud-row"><strong id="position"></strong><strong id="lap"></strong><strong id="clock"></strong><strong id="item"></strong></div>
-      <p>← → Dirigir · ↓ Frear · OK Usar item · Drift · Voltar Pausar</p>
+      <p><span id="graphicsMode"></span> · Joystick · Freio · Item · Drift · Pausa</p>
     </section>
     <section id="kartDialog" class="overlay" hidden>
       <div class="sheet dialog" role="region" aria-label="Corrida">
@@ -44,6 +47,7 @@
   <script src="arcade-nav.js"></script>
   <script src="rabisca-qr.js"></script>
   <script src="room-tv.js"></script>
+  <script src="kart-3d.js"></script>
   <script src="kart.js"></script>
 </body>
 </html>

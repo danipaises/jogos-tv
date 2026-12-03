@@ -94,7 +94,9 @@ export class ArcadeRoom {
     try { message = JSON.parse(raw); } catch { return; }
     if (message?.type !== 'input' || !Array.isArray(message.buttons) || message.buttons.length > BUTTONS.size ||
         !message.buttons.every(button => BUTTONS.has(button))) return;
-    this.sendTV({ type: 'input', player: attachment.player, buttons: [...new Set(message.buttons)] });
+    const { steer = 0 } = message;
+    if (!Number.isFinite(steer) || Math.abs(steer) > 1) return;
+    this.sendTV({ type: 'input', player: attachment.player, buttons: [...new Set(message.buttons)], steer });
   }
 
   webSocketClose(socket) {

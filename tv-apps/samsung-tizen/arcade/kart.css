@@ -32,3 +32,13 @@ button:focus, select:focus, a:focus { outline: 3px solid #ffe08a; outline-offset
 .dialog button, .dialog .back { margin: 2vh .4vw 0; }
 .dialog ol { text-align: left; padding-left: 2.5em; margin: 1.5vh 0 0; }
 .dialog li + li { margin-top: .55vh; }
+
+#kartWorld {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  display: block; width: 100%; height: 100%;
+}
+#kartMap {
+  position: absolute; right: 3vw; bottom: 9vh; width: 14vw; height: auto;
+  border-radius: 10px; border: 2px solid #6882a1; background: #102238d9;
+}
+#kartSetup button { min-height: 5.5vh; }

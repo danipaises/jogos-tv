@@ -6,6 +6,14 @@
   const codePattern = /^[A-HJ-NP-Z2-9]{4}$/;
   const controls = el('controlPad');
   const pressed = new Map();
+  const joystick = el('joystick');
+  const knob = joystick.querySelector('.stick-knob');
+  const gameNames = { kart: 'Countryballs World Kart', fighter: 'Americas Fighter', memoria: 'Memória Relâmpago' };
+  let arcadeGame = '';
+  let stickPointer = null;
+  let stickKeys = [];
+  let steer = 0;
+  let sentSteer = 0;
   const keyCodes = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back', r: 'red', g: 'green', y: 'yellow', b: 'blue' };
   let socket;
   let retry;
@@ -19,17 +27,27 @@
   }
 
   function send(force) {
-    const list = Array.from(new Set(pressed.values()));
+    const list = Array.from(new Set([...pressed.values(), ...stickKeys]));
     const signature = list.join(',');
-    if ((!force && signature === lastSent) || !socket || socket.readyState !== WebSocket.OPEN) return;
+    if ((!force && signature === lastSent && steer === sentSteer) || !socket || socket.readyState !== WebSocket.OPEN) return;
     lastSent = signature;
-    socket.send(JSON.stringify({ type: 'input', buttons: list }));
-    controls.querySelectorAll('button').forEach(button => button.classList.toggle('pressed', list.includes(button.dataset.key)));
+    sentSteer = steer;
+    socket.send(JSON.stringify({ type: 'input', buttons: list, steer }));
+    document.querySelectorAll('[data-key]').forEach(button => button.classList.toggle('pressed', list.includes(button.dataset.key)));
   }
 
-  function releaseAll() {
+  function resetStick() {
+    stickPointer = null;
+    stickKeys = [];
+    steer = 0;
+    joystick.classList.remove('active');
+    knob.style.removeProperty('transform');
+  }
+
+  function releaseAll(transmit = true) {
     pressed.clear();
-    send(true);
+    resetStick();
+    if (transmit === true) send(true);
   }
 
   function setButton(pointer, action) {
@@ -38,17 +56,47 @@
     send(false);
   }
 
+  function moveStick(event) {
+    if (event.pointerId !== stickPointer) return;
+    const rect = joystick.getBoundingClientRect();
+    const radius = rect.width * .34;
+    const x = (event.clientX - rect.left - rect.width / 2) / radius;
+    const y = (event.clientY - rect.top - rect.height / 2) / radius;
+    const distance = Math.hypot(x, y);
+    const bound = Math.max(1, distance);
+    const nx = x / bound;
+    const ny = y / bound;
+    const tx = nx * radius;
+    const ty = ny * radius;
+    knob.style.transform = 'translate(-50%, -50%) translate(' + tx + 'px,' + ty + 'px)';
+    const horizontal = Math.abs(nx) >= .28;
+    const vertical = Math.abs(ny) >= .38;
+    stickKeys = [];
+    if (horizontal && (arcadeGame === 'fighter' || Math.abs(nx) >= Math.abs(ny))) {
+      stickKeys.push(nx < 0 ? 'left' : 'right');
+    }
+    if (vertical && (arcadeGame === 'fighter' || Math.abs(ny) > Math.abs(nx))) {
+      stickKeys.push(ny < 0 ? 'up' : 'down');
+    }
+    const bend = (Math.abs(nx) - .18) / .82;
+    steer = arcadeGame === 'kart' && bend > 0 ? Math.round(Math.sign(nx) * bend * 20) / 20 : 0;
+    send(false);
+  }
+
   function showPad(info) {
-    const kart = info.game === 'kart';
-    const fighter = info.game === 'fighter';
-    ['red', 'green', 'yellow'].forEach(key => { controls.querySelector('[data-key="' + key + '"]').hidden = !fighter; });
-    const blue = controls.querySelector('[data-key="blue"]');
-    blue.textContent = kart ? 'Drift' : 'Forte';
-    blue.hidden = !kart && !fighter;
+    arcadeGame = info.game;
+    el('controlTitle').textContent = gameNames[arcadeGame] || 'Países Games TV';
+    el('joystickSide').hidden = arcadeGame === 'memoria';
+    el('joystickLabel').textContent = arcadeGame === 'kart' ? 'Dirigir' : 'Mover · Pular · Defender';
+    el('memoryPad').hidden = arcadeGame !== 'memoria';
+    el('kartActions').hidden = arcadeGame !== 'kart';
+    el('fighterActions').hidden = arcadeGame !== 'fighter';
     controls.hidden = !info.tvReady;
-    el('controlHint').hidden = !info.tvReady;
+    el('controlPause').hidden = !info.tvReady;
+    el('controlPause').lastChild.textContent = arcadeGame === 'memoria' ? ' Voltar' : ' Pausa';
     el('controlRetry').hidden = true;
-    status.textContent = info.tvReady ? ({ kart: 'Countryballs World Kart', fighter: 'Americas Fighter', memoria: 'Memória Relâmpago' }[info.game] || 'Países Games TV') + ' · Controle ' + info.player : 'Aguardando a TV. Se você trocou de jogo, escaneie o QR novo.';
+    status.textContent = info.tvReady ? 'Controle ' + info.player + ' conectado'
+      : 'Aguardando a TV. Se você trocou de jogo, escaneie o QR novo.';
   }
 
   function connect() {
@@ -86,10 +134,10 @@
     };
     current.onclose = () => {
       if (socket !== current) return;
-      pressed.clear();
-      controls.querySelectorAll('.pressed').forEach(button => button.classList.remove('pressed'));
+      releaseAll(false);
+      document.querySelectorAll('.pressed').forEach(button => button.classList.remove('pressed'));
       controls.hidden = true;
-      el('controlHint').hidden = true;
+      el('controlPause').hidden = true;
       status.textContent = hasPaired ? 'Controle desconectado.' : 'Sala indisponível ou cheia. Confira o código na TV.';
       if (hasPaired && attempt < 4) retry = setTimeout(connect, 1400);
       else el('controlRetry').hidden = false;
@@ -112,15 +160,33 @@
     sessionStorage.setItem('pgt-controle-' + code, token);
   } catch (error) { token = createToken(); }
 
-  controls.addEventListener('pointerdown', event => {
-    const button = event.target.closest('[data-key]');
-    if (!button) return;
+  joystick.addEventListener('pointerdown', event => {
+    if (stickPointer !== null || event.button !== 0) return;
     event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    setButton(event.pointerId, button.dataset.key);
+    stickPointer = event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    joystick.classList.add('active');
+    moveStick(event);
   });
+  joystick.addEventListener('pointermove', moveStick);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => {
-    controls.addEventListener(name, event => setButton(event.pointerId, null));
+    joystick.addEventListener(name, event => {
+      if (event.pointerId !== stickPointer) return;
+      resetStick();
+      send(false);
+    });
+  });
+
+  document.querySelectorAll('[data-key]').forEach(button => {
+    button.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      setButton(event.pointerId, button.dataset.key);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => {
+      button.addEventListener(name, event => setButton(event.pointerId, null));
+    });
   });
   window.addEventListener('keydown', event => {
     if (controls.hidden || !keyCodes[event.key]) return;
@@ -128,8 +194,8 @@
     setButton(event.key, keyCodes[event.key]);
   });
   window.addEventListener('keyup', event => setButton(event.key, null));
-  window.addEventListener('blur', releaseAll);
+  window.addEventListener('blur', () => releaseAll());
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
-  setInterval(() => { if (pressed.size) send(true); }, 180);
+  setInterval(() => { if (pressed.size || stickPointer !== null) send(true); }, 180);
   connect();
 })();

@@ -8,5 +8,8 @@
   },
   "scripts": {
     "build:samsung": "sh tv-apps/samsung-tizen/build.sh"
+  },
+  "dependencies": {
+    "three": "0.162.0"
   }
 }

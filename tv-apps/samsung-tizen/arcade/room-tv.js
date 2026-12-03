@@ -71,11 +71,11 @@
       (previousFocus && !section.contains(previousFocus) ? previousFocus : document.body).focus();
     }
 
-    function apply(player, buttons) {
+    function apply(player, buttons, steer = 0) {
       const last = inputs.get(player);
       const before = last ? last.buttons : [];
-      inputs.set(player, { buttons, time: Date.now() });
-      if (typeof callbacks.onInput === 'function') callbacks.onInput(player, buttons, before, !section.hidden);
+      inputs.set(player, { buttons, steer, time: Date.now() });
+      if (typeof callbacks.onInput === 'function') callbacks.onInput(player, buttons, before, !section.hidden, steer);
       if (player !== 1) return;
       if (section.hidden) {
         for (const key of before) if (!buttons.includes(key)) emit('keyup', key);
@@ -122,7 +122,7 @@
           if (typeof callbacks.onPlayer === 'function') callbacks.onPlayer(message.player, message.connected);
           update();
         } else if (message.type === 'input' && players.has(message.player)) {
-          apply(message.player, message.buttons);
+          apply(message.player, message.buttons, message.steer);
         }
       };
       current.onclose = () => {
@@ -200,7 +200,7 @@
     setInterval(() => {
       const now = Date.now();
       inputs.forEach((entry, player) => {
-        if (entry.buttons.length && now - entry.time > 650) clear(player);
+        if ((entry.buttons.length || entry.steer) && now - entry.time > 650) clear(player);
       });
     }, 120);
     showPairing();

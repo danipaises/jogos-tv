@@ -13,11 +13,13 @@ da TV com a câmera. O navegador do celular abre os comandos da partida.
 | Countryballs World Kart | Um celular controla o kart contra IA. São quatro pistas, corrida rápida, Copa e contra o tempo. |
 | Americas Fighter | Um celular na campanha, treino ou duelo contra IA. Dois celulares no modo multiplayer. |
 
-No Kart, o acelerador é automático. Use as setas para dirigir e frear, OK para
-usar o item e Drift para derrapar. Na TV, o jogo usa a física e as pistas da
-versão original com câmera aérea 2D para rodar em aparelhos mais antigos.
+No Kart, o acelerador é automático. Use o joystick do celular para dirigir e
+os botões Freio, Drift e Item. A corrida usa as pistas, os karts e a câmera 3D
+da versão original. Ela abre em 3D quando a TV oferece WebGL compatível.
+Em aparelhos sem o suporte gráfico necessário, ou ao escolher **2D compatível**,
+a corrida usa a câmera aérea.
 
-No Fighter, use as setas para mover, pular e defender, e OK para atacar.
+No Fighter, use o joystick para mover, pular e defender e o botão Golpe para atacar.
 Os botões de ação do celular executam agarrão, especial, final e golpe forte.
 Para um duelo entre duas pessoas, escaneie o mesmo QR nos dois celulares e
 escolha **Multiplayer** na TV.

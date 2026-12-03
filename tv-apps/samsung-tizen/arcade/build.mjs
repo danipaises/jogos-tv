@@ -22,6 +22,17 @@ await build({
   format: 'iife',
 });
 
+await build({
+  entryPoints: [join(source, 'kart/renderer-tv.js')],
+  outfile: join(dest, 'kart-3d.js'),
+  bundle: true,
+  target,
+  format: 'iife',
+  minify: true,
+});
+await copyFile(fileURLToPath(new URL('../../../node_modules/three/LICENSE', import.meta.url)),
+  join(dest, 'LICENSE-Three.js.txt'));
+
 let fighter = await readFile(join(source, 'fighter/index.html'), 'utf8');
 const engine = /<script>\s*([\s\S]+?)<\/script>/i;
 const script = fighter.match(engine);
